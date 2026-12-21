@@ -6,11 +6,15 @@
 # the boolean only controls whether the session exists at all.
 #
 # This module only makes the compositor + a minimal session available.
-# ~/.config/hypr/hyprland.conf is user config (not generated here).
+# The session config (hyprland.lua, autostart incl. kwalletd6/ksecretd) is
+# home-manager-managed: home/hyprland.nix + home/files/hyprland.lua.
 #
 # Portal bits already exist: desktop/flatpak.nix enables xdg.portal and puts
 # xdg-desktop-portal-kde on systemPackages in every mode, so screenshare /
-# file pickers / KWallet work in Hyprland through the KDE portals unchanged.
+# file pickers work in Hyprland through the KDE portals unchanged. KWallet
+# does NOT come up through the portals alone — start-hyprland starts none of
+# the Plasma session services, so the lua autostart starts kwalletd6 +
+# ksecretd itself (see home/files/hyprland.lua).
 {
   config,
   lib,

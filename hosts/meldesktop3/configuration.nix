@@ -19,6 +19,7 @@
     users.melody.imports = [
       ../../home/melody.nix
       ../../home/spotify.nix
+      ../../home/hyprland.nix # HM-generated ~/.config/hypr/hyprland.lua (see home/files/hyprland.lua)
       ../../modules/system/hm-secrets.nix # agenix: ~/.config/opencode/secrets/*
     ];
   };
