@@ -76,6 +76,7 @@ let
   identityShim = name: ''
         mv "$out/bin/${name}" "$out/bin/.${name}-raw"
         cat > "$out/bin/${name}" <<'EOF'
+    #!/bin/sh
     ${m2GitEnv}exec @OUT@/bin/.${name}-raw "$@"
     EOF
         sed -i "s|@OUT@|$out|" "$out/bin/${name}"
