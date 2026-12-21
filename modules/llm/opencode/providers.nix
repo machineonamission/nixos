@@ -29,11 +29,11 @@
     settings = {
       baseURL = "http://localhost:9930/v1";
       apiKey = "{file:${secrets}/llama-swap-key}";
-      modelsDiscovery = {
-        enabled = true;
-        modelInfoFormat = "llama-swap";
-        smartModelName = true;
-      };
+      # modelsDiscovery = {
+      #   enabled = true;
+      #   modelInfoFormat = "llama-swap";
+      #   smartModelName = true;
+      # };
     };
   };
   llama-claw = {
@@ -44,14 +44,14 @@
       apiKey = "{file:${secrets}/llama-swap-key}";
     };
   };  
-  qwen-profiler = {
-    package = "@machine-squared/llama-claw";
-    settings = {
-      # modelsDiscovery.enabled = true;
-      baseURL = "http://localhost:8080/v1";
-      displayName = "Flash-Next :8080 (profiling)";
-    };
-  };
+  # qwen-profiler = {
+  #   package = "@machine-squared/llama-claw";
+  #   settings = {
+  #     # modelsDiscovery.enabled = true;
+  #     baseURL = "http://localhost:8080/v1";
+  #     displayName = "Flash-Next :8080 (profiling)";
+  #   };
+  # };
 }
 # // lib.optionalAttrs (flavor == "desktop") {
 #   # Strata's engine runs on this desktop only, next to llama-swap: localhost,
