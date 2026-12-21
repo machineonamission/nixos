@@ -31,10 +31,10 @@
     # opencode CLI + desktop app from upstream's own flake (nixpkgs lags several
     # releases; and we need to match the Windows desktop app's version for the
     # WSL connector on MelLaptop5). Bump with scripts/update-opencode.sh <tag>.
-    # No nixpkgs follows on purpose: upstream's node_modules FOD hash is only
-    # valid for the Bun in its own pinned nixpkgs (anomalyco/opencode#59882).
-    # Wired up in modules/llm/opencode/.
-    opencode.url = "github:anomalyco/opencode/v2.5.1";
+    # No nixpkgs follows on purpose: the node_modules FOD hash upstream ships in
+    # nix/hashes.json (bot-maintained in their CI) is only valid for the Bun in
+    # their own pinned nixpkgs. Wired up in modules/llm/opencode/.
+    opencode.url = "github:anomalyco/opencode/v2.6.6";
     # llama.cpp from source, tracking master (nixpkgs lags weeks behind new
     # model architectures). Built with upstream's own .devops/nix expression on
     # pkgs-llama (modules/llm/llama-swap/helpers.nix). Bump:
