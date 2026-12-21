@@ -32,7 +32,7 @@ let
   llama = import ./helpers.nix {
     inherit lib pkgs-llama strata-pkgs;
     inherit (catalog) compactionHeadroomPct;
-    llama-cpp-src = inputs.llama-cpp;
+    # llama-cpp-src = inputs.llama-cpp;
     rama-src = inputs.rama;
     inherit (config.meldesktop.llm) fitTarget titleDevice; # per-mode --fit headroom / title device
   };

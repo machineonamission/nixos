@@ -6,7 +6,7 @@
 {
   lib,
   pkgs-llama,
-  llama-cpp-src, # flake input `llama-cpp` (master, flake = false)
+  # llama-cpp-src, # flake input `llama-cpp` (master, flake = false)
   rama-src, # flake input `rama` (the ruriww fork, flake = false)
   strata-pkgs, # modules/llm/strata — Strata engine/python packaging + launchers (this file keeps only the entry kind)
   fitTarget, # meldesktop.llm.fitTarget: the mode's --fit headroom (MiB); a spec's `fitt` overrides
@@ -38,20 +38,7 @@ let
   #   CUDA0   -> RTX 5070 Ti (weights of the main coders)
   #   Vulkan0 -> Intel iGPU  (title models when the iGPU is idle — per mode,
   #              see titleDevice — + separate MTP draft heads)
-  llama-cpp =
-    build llama-cpp-src
-      {
-        useCuda = true;
-        useVulkan = true;
-      }
-      [
-        # Upstream's expression builds ONE generic CPU backend; inside the Nix
-        # sandbox that means no AVX2/AVX-VNNI, which cripples the CPU voice model.
-        # Build every CPU variant and pick at runtime (same as nixpkgs).
-        (lib.cmakeBool "GGML_CPU_ALL_VARIANTS" true)
-        (lib.cmakeBool "GGML_BACKEND_DL" true)
-        (lib.cmakeFeature "GGML_BACKEND_DIR" "${placeholder "out"}/bin")
-      ];
+  llama-cpp = pkgs-llama.llama-cpp.override { vulkanSupport = true; cudaSupport = true; };
 
   # The fork is CUDA-only (its trellis quants, fusions and KV lending are CUDA
   # kernels; Vulkan is untested there). libllama calls into the CPU backend

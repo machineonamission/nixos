@@ -41,10 +41,10 @@
     # `nix flake update llama-cpp` (full CUDA rebuild). Not a flake on purpose:
     # its flake pulls flake-parts and its own nixpkgs, and we only need the
     # source tree.
-    llama-cpp = {
-      url = "github:ggml-org/llama.cpp/v1.1.1";
-      flake = false;
-    };
+    # llama-cpp = {
+    #   url = "github:ggml-org/llama.cpp/v1.1.1";
+    #   flake = false;
+    # };
     # The rama fork (tiered MoE runtime for Qwen3.8-Flash-Next), straight
     # from ruriww's main — flake.lock pins the current HEAD at `nix flake
     # update rama`, so "latest commit" without losing reproducibility.
