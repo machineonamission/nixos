@@ -29,7 +29,7 @@ flake inputs) and `secrets.nix` (add-a-host dance).
 - `docs/`: reference material (`repo-structure.md` maps every file;
   `multi-host-refactor.md` = this restructure's design notes).
 - `scripts/`: `test.sh` (build), `deploy.sh`, `update-opencode.sh` (bump the
-  opencode tag + auto-capture its node_modules hash pin), `init-secrets.sh`,
+  opencode tag + lock + smoke-build), `init-secrets.sh`,
   `ha-llama-swap-auth.sh`.
 
 ## Boot modes
@@ -47,7 +47,7 @@ Modules branch on `config.meldesktop.mode` with `lib.mkIf`, never in `imports`.
 ```bash
 nixos-rebuild build --flake .#MelDesktop3   # all modes into ./result (no root)
 nix flake update <input>          # bump one input (llama-cpp = long CUDA rebuild)
-scripts/update-opencode.sh v2.5.2 # opencode bump (hash pin captured automatically)
+scripts/update-opencode.sh v2.6.7 # opencode bump (tag + lock + build check)
 ```
 
 ## Rules

@@ -115,7 +115,10 @@ cancelled the global guards, Builder/Admin sudo + switch/reboot asks were dead.
 
 the opencode nix in THIS repo works (branch `live`). there is [an upstream bug](https://github.com/anomalyco/opencode/issues/59882) of them incorrectly generating fixed output nix hashes from node_modules, so the workaround in `./modules/opencode.nix` is the best solution until the issue is closed upstream (open at time of writing, 2026-11-22 2pm)
 
-status: now using nixpkgs' `pkgs.opencode` (modules/opencode.nix), so the upstream
+status: FIXED upstream. Since v2.6.x their nix/hashes.json is bot-maintained in
+CI, the flake builds unmodified, and we build from their flake again (tag in
+flake.nix, modules/llm/opencode/package.nix) with no local hash pins (2026-12-20, v2.6.6).
+Older status: now using nixpkgs' `pkgs.opencode` (modules/opencode.nix), so the upstream
 flake + workaround are unused (flake input removed). Old workaround:
 `git show 26d3a9e^:"modules/opencode copy.nix"`.
 

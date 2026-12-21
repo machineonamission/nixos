@@ -270,12 +270,15 @@ this NixOS config (flavor `desktop`), and the Arch Surface tablet
 `home-manager switch` (flavor `tablet` — drops desktop-only references/plugins).
 Never copy opencode.json anywhere; each machine builds it.
 Packages: the desktop's opencode CLI + desktop app come from the flake input `opencode`
-(anomalyco/opencode at a release tag; nixpkgs lags), NOT nixpkgs. default.nix carries three
-upstream workarounds: (1) node_modules FOD hash override (upstream's hashes.json is wrong,
-#59882; on a tag bump paste the "got:" hash), (2) generate share/config.json +
-passthru.jsonschema.config (home-manager's schema validation needs it), (3) stage the CLI in
-packages/cli/dist for the desktop build (build.ts ignores $OPENCODE_CLI_DIST). Bump: change
-the tag in flake.nix, `nix flake update opencode`, build, drop workarounds upstream fixed.
+(anomalyco/opencode at a release tag; nixpkgs lags), NOT nixpkgs. Since v2.6.x the upstream
+flake builds both pieces clean (desktop is Rune/Rust, no Electron; hashes bot-maintained in
+their CI), so package.nix keeps only: (1) generate share/config.json +
+passthru.jsonschema.config (home-manager's schema validation needs it; upstream ships no
+schema), (2) normalize version to the clean tag (upstream bakes "<tag>+<rev>" into
+OPENCODE_VERSION; Rune desktop compares version strings exactly), (3) the M² git-identity
+shims. The old hash-pin loop, the cli/dist staging and the audio patches are gone (upstream
+fixed #59882 / bundles the CLI itself / supports audio natively). Bump: change
+the tag in flake.nix, `nix flake update opencode`, build.
 The tablet still uses nixpkgs' opencode (default of m2.opencode.package), so the two machines
 can run different versions: settings.nix gets `version` and branches keys whose schema
 changed (e.g. experimental.background_compaction, gone in 2.4 where it's on by default). Read-only store

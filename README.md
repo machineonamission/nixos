@@ -75,12 +75,12 @@ After enabling llama-swap auth, update HA's `local_openai` entry —
 ## opencode
 
 Built from upstream's own flake (tag in `flake.nix`) so it matches the Windows
-desktop app the WSL connector version-checks. Upstream's `hashes.json` is wrong
-(anomalyco/opencode#59882), so the node_modules hash is pinned in
-`modules/llm/opencode/hashes.json` — **never by hand**: bump with
+desktop app the WSL connector version-checks. Since v2.6.x upstream maintains
+its own `nix/hashes.json` (node_modules + desktop FOD hashes) in CI, so there
+are no local pins — bump with
 
 ```
-scripts/update-opencode.sh v2.5.2
+scripts/update-opencode.sh v2.6.7
 ```
 
-which updates the tag, builds, and captures the real hash itself.
+which updates the tag, the lock, and smoke-builds the CLI.
