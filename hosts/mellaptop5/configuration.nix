@@ -73,8 +73,14 @@
   # 127 before the server ever starts (the reason the card said "Can't reach").
   # nixos-wsl's extraBin lands in /bin, which is on wsl.exe's default PATH.
   wsl.extraBin = [
-    { src = "${pkgs.gawk}/bin/awk"; name = "awk"; }
-    { src = "${pkgs.gnused}/bin/sed"; name = "sed"; }
+    {
+      src = "${pkgs.gawk}/bin/awk";
+      name = "awk";
+    }
+    {
+      src = "${pkgs.gnused}/bin/sed";
+      name = "sed";
+    }
   ];
 
   # The serve unit is a USER unit and nobody is logged in when WSL starts:
@@ -115,6 +121,7 @@
     package =
       (import ../../modules/llm/opencode/package.nix {
         inherit opencodePkgs;
+        opencodeSrc = inputs.opencode;
         system = pkgs.stdenv.hostPlatform.system;
       }).opencode;
   };

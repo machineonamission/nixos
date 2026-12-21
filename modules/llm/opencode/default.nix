@@ -42,6 +42,7 @@ let
   inherit
     (import ./package.nix {
       inherit opencodePkgs;
+      opencodeSrc = inputs.opencode;
       system = pkgs.stdenv.hostPlatform.system;
     })
     opencode
@@ -54,6 +55,13 @@ in
   # The CLI is installed by hm-module.nix (programs.opencode, into melody's
   # profile) from m2.opencode.package; serve.nix runs that same package.
   environment.systemPackages = [ opencode-desktop ];
+
+  # The Rune desktop's optional browser (CEF) and Office-preview engines are
+  # downloaded at runtime as FHS glibc binaries; on NixOS they only launch if
+  # nix-ld resolves their libs. Upstream publishes the exact set as
+  # opencode-desktop.passthru.nixLdLibraries (merged into the big portable.nix
+  # set — nix-ld concatenates list definitions, duplicates are harmless).
+  programs.nix-ld.libraries = opencode-desktop.passthru.nixLdLibraries;
 
   home-manager.users.melody = {
     imports = [ ./hm-module.nix ];

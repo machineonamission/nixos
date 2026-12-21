@@ -15,14 +15,12 @@
 # {file:...} never in the store) gates it: NPM proxies plain TCP, so without
 # the password anyone holding the URL would own a shell.
 #
-# Desktop <-> service registration mismatch (2.4.3, 2026-11-30): the flake's CLI
-# is built with OPENCODE_CHANNEL=prod (nix/opencode.nix) and registers itself in
-# ~/.local/state/opencode/service-prod.json, but the packaged desktop looks up
-# the default service.json (it only uses a channel file for `local`). It then
-# sees no service, spawns `serve --service` contenders that exit at once (one is
-# already running) and dies with "Timed out waiting for the background service
-# to start". service.json -> service-prod.json makes the desktop find, probe and
-# reuse this unit. Drop it once upstream fixes the lookup.
+# The old service.json -> service-prod.json symlink hack (2.4.3 era: Electron
+# desktop looked up the default service.json while the prod-channel CLI
+# registered under service-prod.json) is gone: the Rune desktop bakes
+# OPENCODE_RUNE_SERVICE_FILE=service-prod.json at build time (nix/desktop.nix,
+# opencode-kit/src/local_service.rs), so it reads exactly the file this unit's
+# CLI writes.
 {
   config,
   lib,
@@ -57,10 +55,6 @@ in
   };
 
   config = {
-    home-manager.users.melody.systemd.user.tmpfiles.rules = [
-      "L+ %S/opencode/service.json - - - - service-prod.json"
-    ];
-
     home-manager.users.melody.systemd.user.services.opencode = {
       Unit.Description = "opencode server";
       Service = {
