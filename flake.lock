@@ -125,6 +125,22 @@
         "type": "github"
       }
     },
+    "nixpkgs_2": {
+      "locked": {
+        "lastModified": 1796541329,
+        "narHash": "sha256-MUOpxIfAgUwK21CCfOOVW5fUuVQZp0NF0aIqd5iCPYA=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "opencode": {
       "inputs": {
         "nixpkgs": "nixpkgs"
@@ -173,7 +189,8 @@
         "nixpkgs-unstable": "nixpkgs-unstable",
         "opencode": "opencode",
         "rama": "rama",
-        "strata": "strata"
+        "strata": "strata",
+        "sunbird-flake": "sunbird-flake"
       }
     },
     "strata": {
@@ -190,6 +207,24 @@
         "owner": "Niko1221",
         "ref": "v0.2.29",
         "repo": "Strata",
+        "type": "github"
+      }
+    },
+    "sunbird-flake": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_2"
+      },
+      "locked": {
+        "lastModified": 1797741907,
+        "narHash": "sha256-4xeTyoutHL3Bg5YWV/U4AU5UdT/mY8WBVyPSY9dNey8=",
+        "owner": "Kalkaro",
+        "repo": "sunbird-flake",
+        "rev": "6881625140e69538fb912682fe142b17b159606b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Kalkaro",
+        "repo": "sunbird-flake",
         "type": "github"
       }
     }

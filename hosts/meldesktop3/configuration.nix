@@ -23,6 +23,14 @@
     ];
   };
 
+  # Discord Phoenix + Sunbird (github:Kalkaro/sunbird-flake): native Rust
+  # Discord client with the Sunbird plugin loader, desktop entry and
+  # `sunbird` launcher. The flake builds on its own pinned nixpkgs with
+  # unfree allowed (discord-phoenix), so nothing else needs allowlist entries.
+  home-manager.users.melody.home.packages = [
+    inputs.sunbird-flake.packages.x86_64-linux.sunbird
+  ];
+
   environment.variables.MEMINI_HOME = "personal/melody";
 
   # nix-ld with a big library set + the `run-portable` wrapper (modules/compat/portable.nix).

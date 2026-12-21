@@ -63,6 +63,12 @@
       url = "github:machineonamission/llama.cpp?ref=main";
       flake = false;
     };
+    # Discord Phoenix + Sunbird (client mod) from Kalkaro's standalone flake:
+    # packages.x86_64-linux.sunbird bundles the Phoenix distro with the pinned
+    # Sunbird libphoenix loader + desktop entry. The upstream sunbird flake
+    # only exports build tooling, not the app. Bump versions by bumping this
+    # input (upstream pins them in its flake.nix).
+    sunbird-flake.url = "github:Kalkaro/sunbird-flake";
     # Strata (https://github.com/Niko1221/Strata): RAM/SSD-tiered runtime for
     # Qwen3.8-Flash-Next. Only its source tree is used: the engine is built by
     # modules/llm/llama-swap/helpers.nix (its own CUDA 13.0 recipe, so not the
