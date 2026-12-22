@@ -35,6 +35,9 @@
 
   networking.hostName = "MelLaptop5";
 
+  # Same deal as the desktop (system/users.nix): wheel sudo is NOPASSWD.
+  security.sudo.wheelNeedsPassword = false;
+
   users.users.melody = {
     isNormalUser = true;
     description = "Melody";

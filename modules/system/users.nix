@@ -1,5 +1,10 @@
 # User accounts. (openrgb's system user: hardware/openrgb.nix.)
 {
+  # Passwordless sudo for wheel (= melody): sudo and nixos-rebuild/nh switch
+  # never prompt. Guarded by the account login itself, so howdy no longer
+  # gates sudo (a process running as melody is effectively root — accepted).
+  security.sudo.wheelNeedsPassword = false;
+
   users.users.melody = {
     isNormalUser = true;
     # Pinned to the current live uid (matches the existing account, so this
