@@ -79,60 +79,19 @@ let
 
   # ---- firmware (see firmware/external-required.tsv in the sp11 repo) ----
 
-  # WOA-Project dumps of the Microsoft Surface driver packages. GPU secure
-  # firmware + aDSP/cDSP images and DTBs. turbineBMW's sp11-firmware.py always
-  # takes the LATEST version in Surface/8380_DEN/ and its external-required.tsv
-  # manifest hashes are from that stream — so pin a matching version (bump
-  # together with the sp11-linux input when the manifest changes; the sha256
-  # checks below fail the build on drift. The 200.0.32.0 andre4ik3 pinned is
-  # stale: all five files differ).
-  woaFirmware = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
-    pname = "sp11-woa-firmware";
-    version = "200.0.49.0";
-    commit = "ad6e472836d40d6ba81855e57bbd3c7c0522735f";
-
-    qcdx8380 = pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/WOA-Project/Qualcomm-Reference-Drivers/${finalAttrs.commit}/Surface/8380_DEN/${finalAttrs.version}/qcdx8380.cab";
-      hash = "sha256-9IsNoOyNfImh0/q5tizDK1ezNuXFT5CmVImQd710p3U=";
-    };
-    adsp8380 = pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/WOA-Project/Qualcomm-Reference-Drivers/${finalAttrs.commit}/Surface/8380_DEN/${finalAttrs.version}/surfacepro_ext_adsp8380.cab";
-      hash = "sha256-Mk1eeibnGnSSfIlDiKoXb4PnZ02KpibBI1UyFB27WWA=";
-    };
-    cdsp8380 = pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/WOA-Project/Qualcomm-Reference-Drivers/${finalAttrs.commit}/Surface/8380_DEN/${finalAttrs.version}/qcnspmcdm_ext_cdsp8380.cab";
-      hash = "sha256-TuS/PPCXvbBakCq7nsRpODHyC2nj90l/V6TIxyL3Cy8=";
-    };
-
-    nativeBuildInputs = [
-      pkgs.cabextract
-      pkgs.python3
-    ];
-
-    buildCommand = ''
-      mkdir -p $out/lib/firmware/qcom/x1e80100/microsoft/Denali
-
-      cabextract -F qcdxkmsuc8380.mbn $qcdx8380
-      mv qcdxkmsuc8380.mbn $out/lib/firmware/qcom/x1e80100/microsoft/qcdxkmsuc8380.mbn
-
-      cabextract -F adsp_dtbs.elf $adsp8380
-      mv adsp_dtbs.elf $out/lib/firmware/qcom/x1e80100/microsoft/Denali/adsp_dtb.mbn
-      cabextract -F qcadsp8380.mbn -d $out/lib/firmware/qcom/x1e80100/microsoft/Denali/ $adsp8380
-
-      cabextract -F cdsp_dtbs.elf $cdsp8380
-      mv cdsp_dtbs.elf $out/lib/firmware/qcom/x1e80100/microsoft/Denali/cdsp_dtb.mbn
-      cabextract -F qccdsp8380.mbn -d $out/lib/firmware/qcom/x1e80100/microsoft/Denali/ $cdsp8380
-
-      # turbineBMW validates these exact bytes; fail the build if the cabs changed.
-      test "$(sha256sum $out/lib/firmware/qcom/x1e80100/microsoft/Denali/adsp_dtb.mbn | cut -d' ' -f1)" = 544bd795cb06cf8dee8119ede2a667f01066b2f1b9e4348f1772d080e2026ff4
-      test "$(sha256sum $out/lib/firmware/qcom/x1e80100/microsoft/Denali/cdsp_dtb.mbn | cut -d' ' -f1)" = 444f79a6eb0f5309e12a953be4fe15a76a633a7864ac5217d0cadd13427ed1fb
-      test "$(sha256sum $out/lib/firmware/qcom/x1e80100/microsoft/Denali/qcadsp8380.mbn | cut -d' ' -f1)" = 921870a839ee2aba647b04598d62ed96f3d2d5dfbb2499fc842f9a6ff0e0da13
-      test "$(sha256sum $out/lib/firmware/qcom/x1e80100/microsoft/Denali/qccdsp8380.mbn | cut -d' ' -f1)" = b2ed1656c46b116f7a2adedce8e4502a2f8ed5e223b82e0ac6cc70e451d58ecc
-      test "$(sha256sum $out/lib/firmware/qcom/x1e80100/microsoft/qcdxkmsuc8380.mbn | cut -d' ' -f1)" = c89711a60240f29cb5df13f7b904642b78b7d9d6e614473751f7bf4049fab137
-
-      find "$out" -exec touch --date=2000-01-01 {} +
-    '';
-  });
+  # The five non-redistributable Denali blobs (GPU secure fw, ADSP/CDSP images
+  # + DTBs). Provenance: private mirror of the EXACT bytes running on the live
+  # MelTab1 install (verified 2026-12-21) — WOA-Project/Qualcomm-Reference-
+  # Drivers, which turbineBMW's installer harvests from, carries older variants
+  # of three of them (qcdxkmsuc8380.mbn and both CDSP files hash differently;
+  # the tsv manifest itself is "informational only" per their sp11-firmware.py
+  # and is two files off the live unit too). Flaky provenance = wrong GPU
+  # firmware = dead panel, so we pin the hardware-proven bytes instead.
+  sp11Firmware = pkgs.runCommand "sp11-firmware" { } ''
+    mkdir -p $out/lib/firmware/qcom/x1e80100
+    cp -r ${inputs.sp11-fw}/microsoft $out/lib/firmware/qcom/x1e80100/microsoft
+    chmod -R a+rX $out
+  '';
 
   # AudioReach topology: without it the sound card never registers; the kernel
   # loads it by the sound node's model name. Merged upstream but missed the
@@ -226,7 +185,7 @@ in
 
     hardware.enableRedistributableFirmware = lib.mkDefault true;
     hardware.firmware = [
-      woaFirmware
+      sp11Firmware
       audioTopology
       ath12kBoard
     ];

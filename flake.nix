@@ -88,6 +88,12 @@
       url = "github:turbineBMW/surface-pro-11-linux";
       flake = false;
     };
+    # PRIVATE (netrc token required, see README): the five non-redistributable
+    # Denali firmware blobs, byte-identical to the live MelTab1 install.
+    sp11-fw = {
+      url = "github:machineonamission/sp11-firmware";
+      flake = false;
+    };
   };
 
   outputs =

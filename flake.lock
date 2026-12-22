@@ -189,9 +189,26 @@
         "nixpkgs-unstable": "nixpkgs-unstable",
         "opencode": "opencode",
         "rama": "rama",
+        "sp11-fw": "sp11-fw",
         "sp11-linux": "sp11-linux",
         "strata": "strata",
         "sunbird-flake": "sunbird-flake"
+      }
+    },
+    "sp11-fw": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797916952,
+        "narHash": "sha256-vAfYscYp9mTn2lXtpT1OoDZmFZQC0M/ndGFU6NpXVic=",
+        "owner": "machineonamission",
+        "repo": "sp11-firmware",
+        "rev": "179c1ae8f0c7e4827ae9e2e8d4873947e5f3d5fd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "machineonamission",
+        "repo": "sp11-firmware",
+        "type": "github"
       }
     },
     "sp11-linux": {

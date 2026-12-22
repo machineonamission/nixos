@@ -30,11 +30,16 @@ mirroring the desktop settings as far as the hardware allows.
 
 | Path | Source |
 | --- | --- |
-| `qcom/x1e80100/microsoft/qcdxkmsuc8380.mbn` (GPU secure fw) | WOA-Project/Qualcomm-Reference-Drivers cab `qcdx8380.cab` |
-| `qcom/x1e80100/microsoft/Denali/{adsp_dtb,cdsp_dtb}.mbn`, `qcadsp8380.mbn`, `qccdsp8380.mbn` | same repo, adsp/cdsp cabs |
+| `qcom/x1e80100/microsoft/qcdxkmsuc8380.mbn` (GPU secure fw) | private mirror `machineonamission/sp11-firmware` — bytes from the live install |
+| `qcom/x1e80100/microsoft/Denali/{adsp_dtb,cdsp_dtb}.mbn`, `qcadsp8380.mbn`, `qccdsp8380.mbn` | same (private flake input `sp11-fw`, netrc token required) |
 | `qcom/x1e80100/X1E80100-Microsoft-Surface-Pro-11-tplg.bin` (AudioReach; missed linux-firmware v1.0.4 cut) | built from `github:linux-msm/audioreach-topology` with cmake+alsatplg+m4 |
 | `ath12k/WCN7850/hw2.0/board.bin` (WiFi7 board config) | bdencoder-extracted from `linux-firmware` board-2.bin |
 | everything else (ath12k fw, turnip GPU fw, …) | `hardware.enableRedistributableFirmware` |
+
+> WOA-Project/Qualcomm-Reference-Drivers is **not** used: its Denali cabs
+> hash-differ from the firmware actually running (and proven) on this unit for
+> three of the five files, and turbineBMW's tsv manifest is "informational
+> only" and off for two. Wrong GPU firmware = dead panel; pin the real bytes.
 
 ## Boot / firmware gotchas learned from the reference repos
 
@@ -60,7 +65,9 @@ mirroring the desktop settings as far as the hardware allows.
    needs WiFi (its kernel loads GPU/audio fw from its own rootfs; if GPU fw is missing
    audio/GPU-accel are degraded, still fine to partition + install).
 3. Boot the ISO → in a shell: `curl -L https://nixos.org/nix/install | sh` (Nix, multi-user),
-   clone this repo (or copy it over SSH), partition:
+   clone this repo (or copy it over SSH), copy `~/.netrc` (machineonamission PAT —
+   the `sp11-fw` private input can't be fetched without it) into the live env
+   (`/etc/nix/...` or root's `~/.netrc`), partition:
    - `p1` 1G EF00 (vfat, → `/boot/efi` or `/boot`), `p2` 16–32G 8200 swap, `p3` 100% XFS `/`
 4. Mount: root at `/mnt` (XFS), ESP at `/mnt/boot`; `nixos-generate-config --root /mnt`.
 5. Paste generated `hardware-configuration.nix` over `hosts/meltab1/hardware-configuration.nix`
