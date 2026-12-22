@@ -163,16 +163,16 @@
     "rama": {
       "flake": false,
       "locked": {
-        "lastModified": 1797254716,
-        "narHash": "sha256-1mLS/3/HCRQHhBzBY5r4yZvv3U/vVEEgoE8IOkxhsNo=",
-        "owner": "machineonamission",
+        "lastModified": 1797919180,
+        "narHash": "sha256-Ts6kDs42slCdPtUynV1ghzrRz7EX4yGtof9OcdEjYfM=",
+        "owner": "ruriww",
         "repo": "llama.cpp",
-        "rev": "ec8534b71a7a6e62395921363cf96015344936a7",
+        "rev": "cdd7bd3cd72bbab1efbb199a4166b6b2fe523df8",
         "type": "github"
       },
       "original": {
-        "owner": "machineonamission",
-        "ref": "main",
+        "owner": "ruriww",
+        "ref": "mistral-5-nano",
         "repo": "llama.cpp",
         "type": "github"
       }

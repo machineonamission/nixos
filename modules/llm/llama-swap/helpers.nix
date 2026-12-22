@@ -38,7 +38,10 @@ let
   #   CUDA0   -> RTX 5070 Ti (weights of the main coders)
   #   Vulkan0 -> Intel iGPU  (title models when the iGPU is idle — per mode,
   #              see titleDevice — + separate MTP draft heads)
-  llama-cpp = pkgs-llama.llama-cpp.override { vulkanSupport = true; cudaSupport = true; };
+  llama-cpp = pkgs-llama.llama-cpp.override {
+    vulkanSupport = true;
+    cudaSupport = true;
+  };
 
   # The fork is CUDA-only (its trellis quants, fusions and KV lending are CUDA
   # kernels; Vulkan is untested there). libllama calls into the CPU backend
@@ -109,7 +112,9 @@ let
       share=$out/share/rama-serve
       mkdir -p $share/models $share/launch/${s.forkDir} $out/bin
       install -m755 ${fork}/serve.sh $share/launch/${s.forkDir}/serve.sh
-      ln -s ${fork}/chat_template.jinja $share/launch/${s.forkDir}/chat_template.jinja
+      ${lib.optionalString (lib.pathExists (
+        fork + "/chat_template.jinja"
+      )) "ln -s ${fork}/chat_template.jinja $share/launch/${s.forkDir}/chat_template.jinja"}
       ${lib.optionalString (lib.pathExists (
         fork + "/expert-pins.txt"
       )) "ln -s ${fork}/expert-pins.txt $share/launch/${s.forkDir}/expert-pins.txt"}
@@ -122,7 +127,9 @@ let
 ") s.env)}exec "$SRV"''}
       ''}
       ${lib.concatStrings (
-        lib.mapAttrsToList (name: src: "ln -s ${fileOf src} $share/models/${name}\n") s.files
+        lib.mapAttrsToList (
+          name: src: "mkdir -p $share/models/${lib.dirOf name}\nln -s ${fileOf src} $share/models/${name}\n"
+        ) s.files
       )}
       cat > $out/bin/rama-serve-${id} <<EOF
       #!${pkgs-llama.runtimeShell}
@@ -490,33 +497,38 @@ let
   # when they differ. ctx is the exception: the `tiered` profile below appends its
   # own -c, which wins over serve.sh's (last flag wins), so presets.nix owns the
   # context window and serve.sh's CTX only governs running the fork standalone.
+  # Only the numbers a serve.sh actually declares are compared: a launcher without
+  # the moe-opt effort machinery (no MOE_EFFORT_BUDGETS / -n / MOE_THINK_ANSWER,
+  # e.g. Mistral-5-Nano) declares none of them, and presets.nix owns those
+  # numbers wholesale.
   checkServeSh =
     s:
     let
       lines = lib.splitString "\n" (builtins.readFile "${rama-src}/launch/${s.forkDir}/serve.sh");
       grab = re: lib.findFirst (m: m != null) null (map (l: builtins.match re l) lines);
-      one =
-        re: what:
-        let
-          m = grab re;
-        in
-        if m == null then throw "serve.sh: no ${what} found" else lib.head m;
-      budgets = lib.listToAttrs (
+      budgets = grab "export MOE_EFFORT_BUDGETS=([^ ]+)";
+      budgetPairs = lib.listToAttrs (
         map (
           kv:
           let
             p = lib.splitString ":" kv;
           in
           lib.nameValuePair (lib.head p) (lib.last p)
-        ) (lib.splitString "," (one "export MOE_EFFORT_BUDGETS=([^ ]+)" "MOE_EFFORT_BUDGETS"))
+        ) (lib.splitString "," (lib.head budgets))
       );
+      n = grab ".* -n ([0-9]+) .*";
       answer = grab "export MOE_THINK_ANSWER=([0-9]+).*";
-      actual = {
-        maxOutput = lib.toInt (one ".* -n ([0-9]+) .*" "-n on the exec line");
-        effortCaps = lib.mapAttrs (_: lib.toInt) (removeAttrs budgets [ "max" ]);
-        maxPct = lib.toInt (lib.removeSuffix "%" budgets.max);
-        answer = if answer == null then 12000 else lib.toInt (lib.head answer); # server default
-      };
+      actual =
+        (lib.optionalAttrs (budgets != null) {
+          effortCaps = lib.mapAttrs (_: lib.toInt) (removeAttrs budgetPairs [ "max" ]);
+          maxPct = lib.toInt (lib.removeSuffix "%" budgetPairs.max);
+        })
+        // lib.optionalAttrs (n != null) {
+          maxOutput = lib.toInt (lib.head n);
+        }
+        // lib.optionalAttrs (answer != null) {
+          answer = lib.toInt (lib.head answer);
+        };
       expected = lib.getAttrs (lib.attrNames actual) s;
     in
     if actual == expected then

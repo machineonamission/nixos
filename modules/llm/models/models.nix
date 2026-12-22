@@ -558,6 +558,71 @@ in
       };
     };
 
+    # ---- Mistral 5 Nano (NemoChonk-Nano-95B-A7B-Preview) ---------------------
+    # 95.2B / 6.7B-active MoE (512 experts, top-10 + shared expert), GDP
+    # linear-attention hybrid + 8 sparse-attention blocks, MTP head: the fork's
+    # second tiered model (fork launch/Mistral-5-Nano/, SERVE.md there). Only
+    # the ~5 GiB dense Q8_0 part needs the card next to the KV + expert slots;
+    # the ~60 GiB of MXFP4 experts stream from the NVMe.
+    # The fork's launcher ships WITHOUT the moe-opt effort table (no
+    # MOE_EFFORT_BUDGETS, no -n, no MOE_THINK_ANSWER): thinking is the chat
+    # template's own (efforts low|high|max; card default high, serve.sh starts
+    # the server at low via EFFORT and passes reasoning_effort as a
+    # chat-template kwarg). So env = null runs serve.sh exactly as shipped
+    # (LEVEL=1 default), and this spec owns the window numbers (checkServeSh
+    # only compares what the serve.sh declares). ctx: native 1M, but the fork
+    # only ships 32768 and tests 65536, and the window is pay-as-you-go
+    # (SERVE.md) — raise freely once it has run here. No mmproj wiring in
+    # serve.sh, so images stay off (unsloth's mmproj-F16 sits unused).
+    # Inert until provisioned (llama-swap loads lazily; direct-select only, no
+    # "moe" tag, same precedent as Qwen4-35B-A3B-Tiered):
+    #   hf download unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF \
+    #     --include 'UD-Q4_K_XL/*' --include mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf \
+    #     --local-dir /var/lib/llm-models/mistral-5-nano
+    #   cd /var/lib/llm-models/mistral-5-nano && mv UD-Q4_K_XL/* . && rmdir UD-Q4_K_XL
+    # The UD-Q4_K_XL pair + MTP sidecar is the set the fork's SERVE.md names
+    # first (and the only one the .rama pool file for LEVEL=2 direct stores can
+    # come from); lmstudio-community's MXFP4_MOE pair also works (MTP in-file,
+    # no sidecar) — serve.sh searches UD-Q4_K_XL before MXFP4_MOE, both are
+    # wired below, whichever lands wins.
+    "Mistral-5-Nano-Tiered" = tieredModel {
+      name = "RAMA Mistral 5 Nano (NemoChonk 95B tiered)";
+      quant = "UD-Q4_K_XL (unsloth, MXFP4 experts)";
+      tags = [ "mistral" ];
+      forkDir = "Mistral-5-Nano";
+      cpus = "0-15";
+      env = null; # serve.sh as shipped (its exec line is not patched)
+      ctx = 65536;
+      maxOutput = 32768;
+      # no server-side thinking budgets (see above): OpenCode's prompt room is
+      # just ctx minus the answer reserve
+      effortCaps = { };
+      maxPct = 0;
+      answer = 8192;
+      effort = "low";
+      efforts = [
+        "low"
+        "high"
+        "max"
+      ];
+      # keys = the names serve.sh opens under models/Mistral-5-Nano/ (its MODEL
+      # search list + MTP_FILE); the -00002 shards exist so the GGUF loader
+      # finds its sibling next to the opened -00001 (MTP dropped with a
+      # warning if the sidecar is absent).
+      files = {
+        "Mistral-5-Nano/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf" =
+          "/var/lib/llm-models/mistral-5-nano/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf";
+        "Mistral-5-Nano/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00002-of-00002.gguf" =
+          "/var/lib/llm-models/mistral-5-nano/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00002-of-00002.gguf";
+        "Mistral-5-Nano/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf" =
+          "/var/lib/llm-models/mistral-5-nano/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf";
+        "Mistral-5-Nano/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00002-of-00002.gguf" =
+          "/var/lib/llm-models/mistral-5-nano/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00002-of-00002.gguf";
+        "Mistral-5-Nano/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf" =
+          "/var/lib/llm-models/mistral-5-nano/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf";
+      };
+    };
+
     # ---- Qwen4-35B-A3B (qwen4exp hybrid) -------------------------------------
     # Qwen4's first open model: 35B/3B-active MoE (256 experts, 8+1 active),
     # Gated DeltaNet + sparse attention hybrid, native 1M ctx, vision encoder,

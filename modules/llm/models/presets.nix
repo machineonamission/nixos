@@ -179,7 +179,9 @@ let
   #           place), { url; hash; }, or { hf; file; hash; rev ? "main"; } (both
   #           fetched into the Nix store). Names must match what the fork's
   #           serve.sh opens (read its MODEL/PLE/MMPROJ lines); an mmproj entry
-  #           turns images on (set image = true too).
+  #           turns images on (set image = true too). Keys may carry a
+  #           subfolder: a serve.sh that opens its files under a models/<dir>/
+  #           (Mistral-5-Nano) needs its keys prefixed with "<dir>/".
   #   forkDir — the fork's launch/<forkDir>/ folder holding this model's serve.sh,
   #           chat_template.jinja and expert-pins.txt (the fork moved every model's
   #           launcher into its own folder in launch/).
@@ -224,7 +226,11 @@ let
       tags ? [ ],
       # Local overrides on top of serve.sh:
       #   env  — exported right before serve.sh's final exec (the later export
-      #          wins; merged over the preset defaults below)
+      #          wins; merged over the preset defaults below). null = inject
+      #          nothing at all: serve.sh runs as shipped, its exec line is not
+      #          patched, and the moe-opt baseline below is skipped (a launcher
+      #          without that machinery, e.g. Mistral-5-Nano, execs something
+      #          else and would have nothing to merge over)
       #   args — extra llama-server flags (serve.sh appends "$@"; the last one wins)
       #   cpus — taskset CPU list for the whole server
       #   cacheRamMiB — --cache-ram + --cache-idle-slots (park idle sessions in RAM)
@@ -283,7 +289,7 @@ let
         cpus
         cacheRamMiB
         ;
-      args = args ++ ["--spec-draft-n-max 1"];
+      args = args ++ [ "--spec-draft-n-max 1" ];
       # Direct stores into GPU memory (fork SERVE.md §Direct stores): expert-
       # cache slot buffers are CPU-mapped and the uploader stores weights into
       # them directly instead of staging in pinned memory and copying (~105 ->
@@ -293,12 +299,16 @@ let
       # x86-64 Linux builds) fixes that case; a failed mapping falls back
       # automatically. MOE_DYN_VK_PROBE stays off: a no-op safety net since
       # MOE_RM_PIECES that once cost ~3% decode on Flash-Next. Per-model env
-      # overrides this.
-      env = {
-        MOE_DYN_VK = 3;
-        MOE_POOL_PIN_MB = 8192 * 2;
-      }
-      // env;
+      # overrides this; env = null skips the whole thing (see the arg docs).
+      env =
+        if env == null then
+          { }
+        else
+          {
+            MOE_DYN_VK = 3;
+            MOE_POOL_PIN_MB = 8192 * 2;
+          }
+          // env;
     };
 
   # strataModel — a model served by Strata (https://github.com/Niko1221/Strata),
