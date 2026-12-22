@@ -96,7 +96,7 @@ let
   # AudioReach topology: without it the sound card never registers; the kernel
   # loads it by the sound node's model name. Merged upstream but missed the
   # linux-firmware v1.0.4 cut (dwhinham's sp11-audioreach-topology PKGBUILD).
-  audioTopology = pkgs.stdenvNoCC.mkDerivation {
+  audioTopology = pkgs.stdenv.mkDerivation {
     pname = "sp11-audioreach-topology";
     version = "20260918";
     src = pkgs.fetchFromGitHub {

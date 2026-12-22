@@ -27,6 +27,11 @@
       "root"
     ];
     auto-optimise-store = true;
+    # The sp11-fw input is private: nix-daemon (root) fetches it with this
+    # netrc. Install puts the machineonamission PAT in /etc/nix/netrc (0600)
+    # — see the runbook; on the Arch live env, pass
+    # `--option netrc-file ~/.netrc` instead.
+    netrc-file = "/etc/nix/netrc";
   };
 
   networking.hostName = "MelTab1";
