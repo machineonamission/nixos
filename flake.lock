@@ -189,8 +189,25 @@
         "nixpkgs-unstable": "nixpkgs-unstable",
         "opencode": "opencode",
         "rama": "rama",
+        "sp11-linux": "sp11-linux",
         "strata": "strata",
         "sunbird-flake": "sunbird-flake"
+      }
+    },
+    "sp11-linux": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1788653102,
+        "narHash": "sha256-KO8ThItsFDJfnK5Ba1BKIeyB0vgcG55h3a+/1+5BFlo=",
+        "owner": "turbineBMW",
+        "repo": "surface-pro-11-linux",
+        "rev": "15e590c3c3298dd75a0b79256efa815c15dc0897",
+        "type": "github"
+      },
+      "original": {
+        "owner": "turbineBMW",
+        "repo": "surface-pro-11-linux",
+        "type": "github"
       }
     },
     "strata": {

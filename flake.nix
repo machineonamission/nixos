@@ -79,6 +79,15 @@
       url = "github:Niko1221/Strata/v0.2.29";
       flake = false;
     };
+    # Surface Pro 11 (X1E80100) kernel port + platform bits for MelTab1:
+    # kernel/port-7.3/{config,sp11-port-7.3.patch}, rootfs services + udev,
+    # audio UCM/filter-chain sources, firmware manifests. Source-only, MIT;
+    # bump with `nix flake update sp11-linux` (full kernel rebuild).
+    # See modules/hardware/surface-pro-11.nix + docs/meltab1-migration.md.
+    sp11-linux = {
+      url = "github:turbineBMW/surface-pro-11-linux";
+      flake = false;
+    };
   };
 
   outputs =
@@ -104,8 +113,13 @@
 
       # One host = one directory under ./hosts + one line here. sharedModules
       # every host wants (agenix) is wired here so a new host cannot forget it.
+      # `system` defaults to the x86_64 desktop/laptop; MelTab1 (aarch64
+      # tablet) passes its own.
       mkSystem =
-        { modules }:
+        {
+          system ? "x86_64-linux",
+          modules,
+        }:
         nixpkgs-unstable.lib.nixosSystem {
           inherit system;
           # `self` is deliberately NOT in specialArgs: a module forcing self
@@ -141,6 +155,15 @@
           ./hosts/mellaptop5/configuration.nix
           inputs.home-manager.nixosModules.home-manager
         ];
+      };
+
+      # MelTab1: Surface Pro 11 OLED (Snapdragon X1E80100, aarch64). Boots a
+      # turbineBMW sp11 kernel (modules/hardware/surface-pro-11.nix); HM is
+      # NOT wired up — the standalone tablet-home flake owns ~/.config until
+      # Phase 4 (see docs/meltab1-migration.md).
+      nixosConfigurations.MelTab1 = mkSystem {
+        system = "aarch64-linux";
+        modules = [ ./hosts/meltab1/configuration.nix ];
       };
 
       # MelTab1 (Surface, Arch + occamy): consumes this repo from its own
