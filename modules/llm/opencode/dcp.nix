@@ -23,6 +23,6 @@
     minContextLimit = 90000;
     nudgeForce = "soft";
     nudgeFrequency = 5;
-    maxContextLimit = "90%";
+    maxContextLimit = "80%";
   };
 }
