@@ -80,11 +80,16 @@ let
   # ---- firmware (see firmware/external-required.tsv in the sp11 repo) ----
 
   # WOA-Project dumps of the Microsoft Surface driver packages. GPU secure
-  # firmware + aDSP/cDSP images and DTBs; hashes per turbineBMW's manifest.
+  # firmware + aDSP/cDSP images and DTBs. turbineBMW's sp11-firmware.py always
+  # takes the LATEST version in Surface/8380_DEN/ and its external-required.tsv
+  # manifest hashes are from that stream — so pin a matching version (bump
+  # together with the sp11-linux input when the manifest changes; the sha256
+  # checks below fail the build on drift. The 200.0.32.0 andre4ik3 pinned is
+  # stale: all five files differ).
   woaFirmware = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
     pname = "sp11-woa-firmware";
-    version = "200.0.32.0";
-    commit = "30e823d85c1fb4e410a4afdf9cd2285914ee712d";
+    version = "200.0.49.0";
+    commit = "ad6e472836d40d6ba81855e57bbd3c7c0522735f";
 
     qcdx8380 = pkgs.fetchurl {
       url = "https://raw.githubusercontent.com/WOA-Project/Qualcomm-Reference-Drivers/${finalAttrs.commit}/Surface/8380_DEN/${finalAttrs.version}/qcdx8380.cab";
