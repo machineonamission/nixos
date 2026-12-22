@@ -570,9 +570,12 @@ in
     # the server at low via EFFORT and passes reasoning_effort as a
     # chat-template kwarg). So env = null runs serve.sh exactly as shipped
     # (LEVEL=1 default), and this spec owns the window numbers (checkServeSh
-    # only compares what the serve.sh declares). ctx: native 1M, but the fork
-    # only ships 32768 and tests 65536, and the window is pay-as-you-go
-    # (SERVE.md) — raise freely once it has run here. No mmproj wiring in
+    # only compares what the serve.sh declares). ctx: native 1M; the fork ships
+    # 32768 and tests 65536, and the window is pay-as-you-go — the KV tail the
+    # session does not use is lent to the expert slots, so a big window costs
+    # only the eager q8_0 KV (measured 2026-12-22: ~5.8 KiB/token -> 764 MiB at
+    # 131072, which the slots just shrink to pay). 131072 is the working pick;
+    # raise further once long sessions actually need it. No mmproj wiring in
     # serve.sh, so images stay off (unsloth's mmproj-F16 sits unused).
     # Inert until provisioned (llama-swap loads lazily; direct-select only, no
     # "moe" tag, same precedent as Qwen4-35B-A3B-Tiered):
@@ -592,8 +595,8 @@ in
       forkDir = "Mistral-5-Nano";
       cpus = "0-15";
       env = null; # serve.sh as shipped (its exec line is not patched)
-      ctx = 65536;
-      maxOutput = 32768;
+      ctx = 131072;
+      maxOutput = 65536;
       # no server-side thinking budgets (see above): OpenCode's prompt room is
       # just ctx minus the answer reserve
       effortCaps = { };
