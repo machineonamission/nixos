@@ -563,22 +563,39 @@ in
     # linear-attention hybrid + 8 sparse-attention blocks, MTP head: the fork's
     # second tiered model (fork launch/Mistral-5-Nano/, SERVE.md there). Only
     # the ~5 GiB dense Q8_0 part needs the card next to the KV + expert slots;
-    # the ~60 GiB of MXFP4 experts stream from the NVMe.
+    # the ~45 GiB of MXFP4 experts stream from the NVMe.
     # The fork's launcher ships WITHOUT the moe-opt effort table (no
     # MOE_EFFORT_BUDGETS, no -n, no MOE_THINK_ANSWER): thinking is the chat
     # template's own (efforts low|high|max; card default high, serve.sh starts
     # the server at low via EFFORT and passes reasoning_effort as a
     # chat-template kwarg). So env = null runs serve.sh exactly as shipped
-    # (LEVEL=1 default), and this spec owns the window numbers (checkServeSh
-    # only compares what the serve.sh declares). ctx: native 1M; the fork ships
-    # 32768 and tests 65536, and the window is pay-as-you-go — the KV tail the
-    # session does not use is lent to the expert slots, so a big window costs
-    # only the eager q8_0 KV (measured 2026-12-22: ~5.8 KiB/token -> 764 MiB at
-    # 131072, which the slots just shrink to pay). 131072 is the working pick;
-    # raise further once long sessions actually need it. No mmproj wiring in
-    # serve.sh, so images stay off (unsloth's mmproj-F16 sits unused).
-    # Inert until provisioned (llama-swap loads lazily; direct-select only, no
-    # "moe" tag, same precedent as Qwen4-35B-A3B-Tiered):
+    # (LEVEL=1 on CUDA), and this spec owns the window numbers (checkServeSh
+    # only compares what the serve.sh declares). As of b2bd844 the launcher is
+    # fully self-contained: MTP drafts run inside the main graph (MOE_MTP_GRAPH,
+    # the q8_0 file attached as a MOE_MTP_SIDECAR at load; only the
+    # MTP_GRAPH=0 fallback loads it separately, and DYN_FIT_MB counts it
+    # there), and it ships its own prompt cache (-cram 2048) and context
+    # checkpoints (--ctx-checkpoints 8). presets.nix appends
+    # --spec-draft-n-max 1: same value as serve.sh's MTP_N default here, so
+    # the fork's "specified multiple times" warning is harmless — but it
+    # would silently pin drafts to 1 if MTP_N were raised; override with
+    # args. RING=1 (experimental prefill streaming, untested on CUDA for
+    # this model) is a one-line env flip if big cold prefills ever need it.
+    # ctx: native 1M (nemochonk.context_length = 1048576 in the GGUF); the
+    # fork ships 32768 and tests 65536. NOT the pay-as-you-go window
+    # SERVE.md describes: KV lending (MOE_KV_LEND) is a LEVEL=2 feature and
+    # this spec runs LEVEL=1 (env = null), so the q8_0 KV is eager and the
+    # expert slots just shrink to pay for it (measured 2026-12-22 at
+    # -c 131072: 612 + 153 MiB CUDA0 KV, ~6 KiB/token, no MOE_KV_LEND line).
+    # 131072 is the working pick; raise further once long sessions actually
+    # need it — if the lost slots ever hurt, LEVEL=2 is a one-line env flip
+    # (RM_MAP is compiled into our x86-64 Linux builds; level 2 untested on
+    # CUDA for this model). No mmproj wiring in serve.sh, so images stay off
+    # (unsloth's mmproj-F16 sits unused).
+    # Provisioned 2026-12-22 (UD-Q4_K_XL shards + mtp q8_0 sidecar in
+    # /var/lib/llm-models/mistral-5-nano; first llama-swap run 15:14 healthy,
+    # capcompat reports context=131072). Direct-select only, no "moe" tag,
+    # same precedent as Qwen4-35B-A3B-Tiered. To re-provision:
     #   hf download unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF \
     #     --include 'UD-Q4_K_XL/*' --include mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf \
     #     --local-dir /var/lib/llm-models/mistral-5-nano
