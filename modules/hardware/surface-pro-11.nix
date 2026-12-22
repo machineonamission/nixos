@@ -44,6 +44,14 @@ let
 
       configfile = kernelConfig;
 
+      # configfile is a derivation, not a plain path, so nixpkgs would skip
+      # eval-time config parsing and set config = { } → isModular false → no
+      # modules output → the initrd modules closure depmods an empty lib/modules
+      # ("kernel version is ." / depmod Bad version). allowImportFromDerivation
+      # triggers builtins.readFile on configfile (IFD) so CONFIG_MODULES=y is
+      # seen and the modules output is produced.
+      allowImportFromDerivation = true;
+
       # manualConfig ships no default patches; bridge_stp_helper +
       # request_key_helper are the nixpkgs-kernel conventions vendor trees miss
       # (point the kernel at NixOS helper paths). The DGX Spark project hit the
