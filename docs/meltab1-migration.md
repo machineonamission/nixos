@@ -92,8 +92,12 @@ efivar is stale — `efibootmgr -b 0004 -B` while in the live system.)
   (`oldconfig` fills them silently) — acceptable; validate dmesg on first boot.
 - `hardware.firmware` must also land **in the initrd** for the GPU fw (qcdxkmsuc8380):
   verify panel comes up at boot; if late, add `boot.initrd.firmware`/kernelModules tweaks.
-- Does the pinned nixpkgs `alsa-ucm-conf` ship the Denali UCM? (check during Phase 1.5;
-  fallback: overlay `${sp11}/rootfs/usr/share/alsa/ucm2/Qualcomm/x1e80100/*` + conf.d).
+- ~~Does the pinned nixpkgs `alsa-ucm-conf` ship the Denali UCM?~~ **No** (verified
+  against tag v1.2.16.1: `Qualcomm/x1e80100/` has the Surface **Pro 12in** but no
+  MICROSOFT-Surface-Pro-11). Phase 1.5 ships `${sp11-linux}/rootfs/usr/share/alsa/
+  ucm2/Qualcomm/x1e80100/{MICROSOFT-Surface-Pro-11.conf,Surface11-HiFi.conf}` + its
+  conf.d match via a symlinkJoin over `pkgs.alsa-ucm-conf` (verify with
+  `alsaucm list card` at runtime).
 - iptsd across suspend: turbineBMW's per-device restart hook exists because the SPI-HID
   digitizer resets on resume; try plain `services.iptsd` first, add the hook if the pen
   dies after resume.
