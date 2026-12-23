@@ -34,7 +34,7 @@
     # No nixpkgs follows on purpose: the node_modules FOD hash upstream ships in
     # nix/hashes.json (bot-maintained in their CI) is only valid for the Bun in
     # their own pinned nixpkgs. Wired up in modules/llm/opencode/.
-    opencode.url = "github:anomalyco/opencode/v2.6.6";
+    opencode.url = "github:anomalyco/opencode/v2.6.7";
     # llama.cpp from source, tracking master (nixpkgs lags weeks behind new
     # model architectures). Built with upstream's own .devops/nix expression on
     # pkgs-llama (modules/llm/llama-swap/helpers.nix). Bump:
