@@ -42,13 +42,13 @@ in
 
   permissions = permissions.global;
 
-  # agents = permissions.agents // {
-  #   # built-in title agent -> the tiny title models (device per mode; thinking off by default)
-  #   title.model = {
-  #     providerID = "llama-claw";
-  #     model = "title";
-  #   };
-  # };
+  agents = permissions.agents /* // {
+    # built-in title agent -> the tiny title models (device per mode; thinking off by default)
+    title.model = {
+      providerID = "llama-claw";
+      model = "title";
+    };
+  }*/;
 
   providers = import ./providers.nix {
     inherit
