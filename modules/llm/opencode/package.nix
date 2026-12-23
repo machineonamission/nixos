@@ -28,9 +28,13 @@
 # 3. The M2 git-identity wrapper (see below) — that's M²'s own config, not an
 #    upstream workaround.
 #
-# One upstream bug remains at v2.6.6 (see desktopHashes below): their
-# bot-maintained cargoGit hashes lag Cargo.lock, so the rune crate fetch gets
-# fakeHash and fails. We merge the correct hash into their own override arg.
+# Two upstream hash bugs remain (see desktopHashes + nodeModulesHashes
+# below): their bot-maintained nix/hashes.json lags the trees it ships —
+# at v2.6.7 the cargoGit rune key is keyed at a stale rev (Cargo.lock pins
+# 591bc516…) and the x86_64-linux nodeModules entry doesn't match the
+# lockfile's real install tree. We merge the correct values over theirs.
+# Delete these once upstream's hashes.json agrees; pass opencodeSrc from the
+# callers just for this file.
 #
 # Don't keep an opencode.jsonc next to the generated config: OpenCode prefers
 # it over opencode.json, and the generated file would silently lose.
@@ -103,7 +107,28 @@ let
     };
   };
 
-  opencode = opencodePkgs.opencode.overrideAttrs (
+  # Same bot desync hits nodeModules at v2.6.7: that release's bun.lock bump
+  # is version-strings only, so the installed tree is byte-identical to
+  # v2.6.6's and the real FOD hash is still v2.6.6's — but the tag's
+  # hashes.json ships a wrong entry (build fails; "got:" = v2.6.6's hash,
+  # which IS what upstream's own v2.6.6 hashes.json says). Verified
+  # 2026-12-22 against the e78283a tag. aarch64 entries (tablet) are left to
+  # upstream — if the tablet build ever disagrees, add its hash here too.
+  # node_modules.nix takes the hash as a plain `hash` arg, so this override
+  # is the whole fix.
+  nodeModulesHashes = {
+    x86_64-linux = "sha256-sEpEq1jjM71fbwWG5+zAj7if8V97k7hrPAZiTOAGBcA=";
+  };
+  nodeModules = opencodePkgs.opencode.node_modules.override (
+    if nodeModulesHashes ? ${system} then
+      {
+        hash = nodeModulesHashes.${system};
+      }
+    else
+      { }
+  );
+
+  opencode = (opencodePkgs.opencode.override { node_modules = nodeModules; }).overrideAttrs (
     finalAttrs: old: {
       inherit version;
       __intentionallyOverridingVersion = true;
