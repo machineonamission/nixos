@@ -15,10 +15,14 @@
   ...
 }:
 {
+  # modules/hardware/surface-pro-11.nix sets boot.initrd.includeDefaultModules
+  # = false (custom kernel lacks some 7.2-final default modules), so this list
+  # is authoritative: NVMe for the root disk, USB storage for rescue sticks.
+  # xhci_pci/USB_HID/HID_GENERIC/XFS are all =y in the sp11 kernel config.
   boot.initrd.availableKernelModules = [
     "nvme"
-    "xhci_pci"
     "usb_storage"
+    "uas"
   ];
   boot.initrd.kernelModules = [ ];
   boot.kernelModules = [ ];
