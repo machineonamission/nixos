@@ -580,12 +580,23 @@ in
     # would silently pin drafts to 1 if MTP_N were raised; override with
     # args.
     # ctx: native 1M (nemochonk.context_length = 1048576 in the GGUF); the
-    # fork ships 32768 and tests 65536. This spec runs LEVEL=2, so the window
-    # is the pay-as-you-go one SERVE.md describes: MOE_KV_LEND backs the q8_0
-    # KV as it fills and lends the unused tail to expert slots (at LEVEL=1
-    # the KV was eager — measured 2026-12-22 at -c 131072: 612 + 153 MiB
-    # CUDA0, ~6 KiB/token). 131072 is the working pick. No mmproj wiring in
-    # serve.sh, so images stay off (unsloth's mmproj-F16 sits unused).
+    # fork ships 32768 and tests 65536; presets.nix injects its own -c so the
+    # spec owns the window (serve.sh's CTX only governs standalone runs).
+    # LEVEL=2 makes this the pay-as-you-go window SERVE.md describes:
+    # MOE_KV_LEND (CUDA VMM — GPU-side virtual reservation, NOT host RAM,
+    # see the Flash-Next SERVE.md "Not CPU-mapped" note) backs the q8_0 KV
+    # only as the session fills it and lends the unused tail to the expert
+    # arena — a big -c costs nothing until a session actually uses it. Only
+    # the 8 sparse-attention layers carry KV: measured ~6 KiB/token at the
+    # eager -c 131072 (612 + 153 MiB CUDA0 at LEVEL=1), so a session FULL to
+    # 262144 costs ~1.7 GiB of arena — survivable. 262144 is the pick,
+    # matching the Flash-Next family: 1M would eat ~7 GiB and starve the
+    # arena into a decode collapse the moment a session really grew that
+    # big, and would hang OpenCode's native-compaction backstop (compaction
+    # fires at limit.input = ctx - answer = 253952 here) an hour of cold
+    # re-prefill out of reach. CRAM_MB=2048 covers a full 262k session in
+    # the prompt cache anyway. No mmproj wiring in serve.sh, so images stay
+    # off (unsloth's mmproj-F16 sits unused).
     # Provisioned 2026-12-22 (UD-Q4_K_XL shards + mtp q8_0 sidecar in
     # /var/lib/llm-models/mistral-5-nano) and packed 2026-12-23 into the
     # .rama pool the LEVEL=2 path wants (SERVE.md "Pool file"):
@@ -628,8 +639,18 @@ in
         # this box's page-cache roulette.
         LEVEL = "2";
         RING = "1";
+        # The ring streams each layer's experts; this var splits how much of
+        # that stream reads through the page cache (the first G GiB of
+        # CPU-tier weights; MOE_RING_CACHE_READ=1, resident-or-O_DIRECT
+        # fallback) vs pure O_DIRECT. The fork ships 64 — i.e. cache
+        # everything — which on this box just fills the reclaimable page
+        # cache against the 16 GiB pin, the prompt cache and the checkpoints
+        # (reclaim churn, no speed win: NVMe is the floor). 22 is the value
+        # that survived the 14/22/26 scan on the Flash-Next spec (26
+        # "risks RAM pressure on 31 GB", 14 no worse); same box, same reason.
+        MOE_PREFILL_RING_CACHE_GB = "22";
       };
-      ctx = 131072;
+      ctx = 262144;
       maxOutput = 65536;
       # no server-side thinking budgets (see above): OpenCode's prompt room is
       # just ctx minus the answer reserve
