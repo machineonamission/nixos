@@ -308,11 +308,16 @@ models/default.nix) for the reply. A model whose server needs room on top of the
 sets `inputLimit` below `ctx` (tiered: ctx - (largest effort cap / 2 + answer) = 141840,
 compaction exactly there). `compaction.background = false` (2.4 default on: it starts a
 summary 60k tokens BELOW the ceiling, a second full-prompt request on the fork's single
-slot). dcp.nix emits per-model token thresholds from inputLimit (DCP's own "%" is of
-limit.context), or a spec's absolute `compressAt` (tiered: 70000 / 113000, fixed so
-sessions stay at the size that decodes fast while the window is just headroom), and
-nudges every request above max (`nudgeFrequency` 1, `nudgeForce` strong, `summaryBuffer`
-off: with DCP's defaults a tiered session grew 94k -> 139k with no compress call).
+slot). dcp.nix is global % now (min 90000, max 80% of the live limit.context — DCP's "%"
+is of limit.context; limit.input above is where native compaction fires, buffer 0)
+plus per-model `modelMinLimits`/`modelMaxLimits` % overrides keyed by DCP's
+"providerID/modelID" — Mistral-5-Nano-Tiered rides 35/55% of its 262k window (its
+cold re-prefill is NVMe-bound: sessions stay ~92-144k, worst-case re-prefill ~10
+min, ~110k slack before the native backstop); each key is written bare AND with
+the `#effort` variants, as it is not pinned whether the variant rides in DCP's
+match key. `nudgeFrequency` 5, `nudgeForce` soft, `summaryBuffer` on (2026-11-28:
+with looser settings a tiered session grew 94k -> 139k past max with no compress
+call — tighten if that recurs).
 Compaction uses the session's own model (no `compaction` agent model is set; keep it that
 way, another model would make llama-swap evict the coder).
 
