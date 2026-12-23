@@ -183,6 +183,12 @@ in
 
     boot.supportedFilesystems = [ "xfs" ];
 
+    # turbineBMW's config has CONFIG_TCG_CRB unset (the SP11's TPM is an SPI
+    # CR50 secure element, not a TPM2 CRB device), so the tpm-crb module can
+    # never exist. nixpkgs' systemd initrd unconditionally wants it on
+    # aarch64 (tpm2.nix) — Arch masks tpm2.target for the same reason.
+    boot.initrd.systemd.tpm2.enable = false;
+
     hardware.enableRedistributableFirmware = lib.mkDefault true;
     hardware.firmware = [
       sp11Firmware
