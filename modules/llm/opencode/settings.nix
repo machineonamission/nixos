@@ -233,7 +233,7 @@ in
       description = "LLM inference in C/C++";
     };
     rama = {
-      path = "~/Projects/rama"
+      path = "~/Projects/rama";
       description = "Fork of llama.cpp made by Ruby (ruriww) with optimizations for Qwen3.8-Flash-Next and other large MoE based LLMs for consumer nvidia GPUs. It is Linux+CUDA only.";
     };
     knowledge-base = {
