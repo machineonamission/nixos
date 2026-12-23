@@ -646,9 +646,19 @@ in
       # search list + MTP_FILE); the -00002 shards exist so the GGUF loader
       # finds its sibling next to the opened -00001 (MTP dropped with a
       # warning if the sidecar is absent).
+      # ALL .rama parts must be next to the header (symlinked in place here):
+      # llama-rama.cpp scans the header's directory for the vocab/dense/moe
+      # files by their sha256 identifiers — a header alone fails to load
+      # ("rama header files.vocab: no vocab file with sha256 ...").
       files = {
         "Mistral-5-Nano/NemoChonk-Nano-95B-A7B-Preview.rama" =
           "/var/lib/llm-models/mistral-5-nano/NemoChonk-Nano-95B-A7B-Preview.rama";
+        "Mistral-5-Nano/NemoChonk-Nano-95B-A7B-Preview.vocab.rama" =
+          "/var/lib/llm-models/mistral-5-nano/NemoChonk-Nano-95B-A7B-Preview.vocab.rama";
+        "Mistral-5-Nano/NemoChonk-Nano-95B-A7B-Preview.dense.rama" =
+          "/var/lib/llm-models/mistral-5-nano/NemoChonk-Nano-95B-A7B-Preview.dense.rama";
+        "Mistral-5-Nano/NemoChonk-Nano-95B-A7B-Preview.moe.rama" =
+          "/var/lib/llm-models/mistral-5-nano/NemoChonk-Nano-95B-A7B-Preview.moe.rama";
         "Mistral-5-Nano/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.pool.gguf" =
           "/var/lib/llm-models/mistral-5-nano/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.pool.gguf";
         "Mistral-5-Nano/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf" =
