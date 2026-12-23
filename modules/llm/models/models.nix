@@ -568,34 +568,32 @@ in
     # MOE_EFFORT_BUDGETS, no -n, no MOE_THINK_ANSWER): thinking is the chat
     # template's own (efforts low|high|max; card default high, serve.sh starts
     # the server at low via EFFORT and passes reasoning_effort as a
-    # chat-template kwarg). So env = null runs serve.sh exactly as shipped
-    # (LEVEL=1 on CUDA), and this spec owns the window numbers (checkServeSh
-    # only compares what the serve.sh declares). As of b2bd844 the launcher is
-    # fully self-contained: MTP drafts run inside the main graph (MOE_MTP_GRAPH,
-    # the q8_0 file attached as a MOE_MTP_SIDECAR at load; only the
-    # MTP_GRAPH=0 fallback loads it separately, and DYN_FIT_MB counts it
-    # there), and it ships its own prompt cache (-cram 2048) and context
-    # checkpoints (--ctx-checkpoints 8). presets.nix appends
+    # chat-template kwarg), so this spec owns the window numbers
+    # (checkServeSh only compares what the serve.sh declares). As of b2bd844
+    # the launcher is fully self-contained: MTP drafts run inside the main
+    # graph (MOE_MTP_GRAPH, the q8_0 file attached as a MOE_MTP_SIDECAR at
+    # load; only the MTP_GRAPH=0 fallback loads it separately, and DYN_FIT_MB
+    # counts it there), and it ships its own prompt cache (-cram 2048) and
+    # context checkpoints (--ctx-checkpoints 8). presets.nix appends
     # --spec-draft-n-max 1: same value as serve.sh's MTP_N default here, so
     # the fork's "specified multiple times" warning is harmless — but it
     # would silently pin drafts to 1 if MTP_N were raised; override with
-    # args. RING=1 (experimental prefill streaming, untested on CUDA for
-    # this model) is a one-line env flip if big cold prefills ever need it.
+    # args.
     # ctx: native 1M (nemochonk.context_length = 1048576 in the GGUF); the
-    # fork ships 32768 and tests 65536. NOT the pay-as-you-go window
-    # SERVE.md describes: KV lending (MOE_KV_LEND) is a LEVEL=2 feature and
-    # this spec runs LEVEL=1 (env = null), so the q8_0 KV is eager and the
-    # expert slots just shrink to pay for it (measured 2026-12-22 at
-    # -c 131072: 612 + 153 MiB CUDA0 KV, ~6 KiB/token, no MOE_KV_LEND line).
-    # 131072 is the working pick; raise further once long sessions actually
-    # need it — if the lost slots ever hurt, LEVEL=2 is a one-line env flip
-    # (RM_MAP is compiled into our x86-64 Linux builds; level 2 untested on
-    # CUDA for this model). No mmproj wiring in serve.sh, so images stay off
-    # (unsloth's mmproj-F16 sits unused).
+    # fork ships 32768 and tests 65536. This spec runs LEVEL=2, so the window
+    # is the pay-as-you-go one SERVE.md describes: MOE_KV_LEND backs the q8_0
+    # KV as it fills and lends the unused tail to expert slots (at LEVEL=1
+    # the KV was eager — measured 2026-12-22 at -c 131072: 612 + 153 MiB
+    # CUDA0, ~6 KiB/token). 131072 is the working pick. No mmproj wiring in
+    # serve.sh, so images stay off (unsloth's mmproj-F16 sits unused).
     # Provisioned 2026-12-22 (UD-Q4_K_XL shards + mtp q8_0 sidecar in
-    # /var/lib/llm-models/mistral-5-nano; first llama-swap run 15:14 healthy,
-    # capcompat reports context=131072). Direct-select only, no "moe" tag,
-    # same precedent as Qwen4-35B-A3B-Tiered. To re-provision:
+    # /var/lib/llm-models/mistral-5-nano) and packed 2026-12-23 into the
+    # .rama pool the LEVEL=2 path wants (SERVE.md "Pool file"):
+    # llama-gguf-split --merge on the shards, rama.py write + verify,
+    # rama.py sidecar for the MTP pool file (its experts join the same host
+    # pool), merged GGUF removed after packing. serve.sh prefers the .rama
+    # and falls back to the shards if it is missing. Direct-select only, no
+    # "moe" tag, same precedent as Qwen4-35B-A3B-Tiered. To re-provision:
     #   hf download unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF \
     #     --include 'UD-Q4_K_XL/*' --include mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf \
     #     --local-dir /var/lib/llm-models/mistral-5-nano
@@ -611,7 +609,26 @@ in
       tags = [ "mistral" ];
       forkDir = "Mistral-5-Nano";
       cpus = "0-15";
-      env = null; # serve.sh as shipped (its exec line is not patched)
+      env = {
+        # Why LEVEL=2 + RING (measured 2026-12-23 at LEVEL=1, cold): prefill
+        # 15.1 t/s then 4.9 t/s — this box's 31 GiB RAM can never hold the
+        # ~49 GiB of experts, so prefill is permanent NVMe streaming and the
+        # 64-slot pool just thrashes it; clients timed out mid-prefill and
+        # llama-swap SIGKILLed the stuck batch (looked like a hang, was not
+        # one — see memory/environment notes). LEVEL=2: direct stores into
+        # GPU memory (RM_MAP compiled into our x86-64 builds; SERVE.md: falls
+        # back to staged copies if a mapping fails) + MOE_KV_LEND; RING=1:
+        # prompts >= 1024 new tokens give up the slots and stream every
+        # layer's experts through 2 x 1.6 GiB ring buffers. Both are
+        # unmeasured on CUDA with this model (the fork's published numbers
+        # are warm AMD --hip runs with a .rama); first CUDA operator. If the
+        # ring or a direct store misbehaves, fall back LEVEL = "1"; the
+        # presets baseline's 16 GiB MOE_POOL_PIN_MB stays on deliberately —
+        # a private, non-reclaimable expert cache is exactly what survives
+        # this box's page-cache roulette.
+        LEVEL = "2";
+        RING = "1";
+      };
       ctx = 131072;
       maxOutput = 65536;
       # no server-side thinking budgets (see above): OpenCode's prompt room is
@@ -630,6 +647,10 @@ in
       # finds its sibling next to the opened -00001 (MTP dropped with a
       # warning if the sidecar is absent).
       files = {
+        "Mistral-5-Nano/NemoChonk-Nano-95B-A7B-Preview.rama" =
+          "/var/lib/llm-models/mistral-5-nano/NemoChonk-Nano-95B-A7B-Preview.rama";
+        "Mistral-5-Nano/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.pool.gguf" =
+          "/var/lib/llm-models/mistral-5-nano/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.pool.gguf";
         "Mistral-5-Nano/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf" =
           "/var/lib/llm-models/mistral-5-nano/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf";
         "Mistral-5-Nano/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00002-of-00002.gguf" =
