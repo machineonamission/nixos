@@ -98,8 +98,8 @@ let
   upstreamHashes = builtins.fromJSON (builtins.readFile (opencodeSrc + /nix/hashes.json));
   desktopHashes = upstreamHashes.desktop // {
     cargoGit = (upstreamHashes.desktop.cargoGit or { }) // {
-      "https://github.com/anomalyco/rune#be9106a4ece0e1b6c0dcfface706f5f8272f8732" =
-        "sha256-1910Zrc6xcPbNe8SadENjexA6NdXeo3gdGVJWoLD9oo=";
+      "https://github.com/anomalyco/rune#591bc516d500b169855c176a50eab40f38c11dec" =
+        "sha256-uohehumJeJS1fUV3nCdQYwJjmxa/8ZgfVw/RaGyNfJ0=";
     };
   };
 
