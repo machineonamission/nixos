@@ -226,11 +226,10 @@ let
       tags ? [ ],
       # Local overrides on top of serve.sh:
       #   env  — exported right before serve.sh's final exec (the later export
-      #          wins; merged over the preset defaults below). null = inject
-      #          nothing at all: serve.sh runs as shipped, its exec line is not
-      #          patched, and the moe-opt baseline below is skipped (a launcher
-      #          without that machinery, e.g. Mistral-5-Nano, execs something
-      #          else and would have nothing to merge over)
+      #          wins; merged over the preset defaults below; helpers.nix
+      #          tieredServe injects before the first `exec "` line whatever
+      #          the launcher execs). null = inject nothing at all: serve.sh
+      #          runs as shipped and the moe-opt baseline below is skipped
       #   args — extra llama-server flags (serve.sh appends "$@"; the last one wins)
       #   cpus — taskset CPU list for the whole server
       #   cacheRamMiB — --cache-ram + --cache-idle-slots (park idle sessions in RAM)

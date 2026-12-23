@@ -120,11 +120,25 @@ let
       )) "ln -s ${fork}/expert-pins.txt $share/launch/${s.forkDir}/expert-pins.txt"}
       patchShebangs $share/launch/${s.forkDir}/serve.sh
       ${lib.optionalString (s.env != { }) ''
-        # serve.sh hardcodes its MOE_* exports, so overrides go in right before
-        # its final exec (the later export wins). Plain flags need no patch:
-        # serve.sh appends "$@" to llama-server's args and the last one wins.
-        substituteInPlace $share/launch/${s.forkDir}/serve.sh --replace-fail 'exec "$SRV"' ${lib.escapeShellArg ''${lib.concatStrings (lib.mapAttrsToList (k: v: "export ${k}=${lib.escapeShellArg (toString v)}
-") s.env)}exec "$SRV"''}
+        # serve.sh sets its own MOE_* exports, so overrides go in right before
+        # its final exec (the later export wins). The exec's argv differs per
+        # launcher (Qwen3.8-Flash-Next execs "$SRV", Mistral-5-Nano execs
+        # "$BIN"), so inject before the first line that starts `exec "` rather
+        # than matching one literal; fail the build if there is no such line.
+        # Plain flags need no patch: serve.sh appends "$@" to llama-server's
+        # args and the last one wins.
+        envs=$out/.tiered-envs
+        ${lib.concatStrings (
+          lib.mapAttrsToList (k: v: ''
+            printf 'export %s=%s\n' ${lib.escapeShellArg k} ${lib.escapeShellArg (toString v)} >> $envs
+          '') s.env
+        )}
+        srv=$share/launch/${s.forkDir}/serve.sh
+        grep -q '^exec "' "$srv" || { echo "tieredServe: ${s.forkDir}/serve.sh has no top-level exec line to inject env before" >&2; exit 1; }
+        awk -v e="$envs" '{if (!done && $0 ~ /^exec "/) {while ((getline l < e) > 0) print l; done = 1} print}' "$srv" > "$srv.new"
+        mv "$srv.new" "$srv"
+        chmod 755 "$srv"
+        rm "$envs"
       ''}
       ${lib.concatStrings (
         lib.mapAttrsToList (
