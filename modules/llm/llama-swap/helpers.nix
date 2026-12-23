@@ -120,11 +120,22 @@ let
       )) "ln -s ${fork}/expert-pins.txt $share/launch/${s.forkDir}/expert-pins.txt"}
       patchShebangs $share/launch/${s.forkDir}/serve.sh
       ${lib.optionalString (s.env != { }) ''
-        # serve.sh sets its own MOE_* exports, so overrides go in right before
-        # its final exec (the later export wins). The exec's argv differs per
-        # launcher (Qwen3.8-Flash-Next execs "$SRV", Mistral-5-Nano execs
-        # "$BIN"), so inject before the first line that starts `exec "` rather
-        # than matching one literal; fail the build if there is no such line.
+        # The env block goes in TWICE, because launchers read env at two
+        # layers and each needs the exports before it:
+        #  - right after the shebang: a launcher's own knobs are read there
+        #    with ${"VAR:-default"} and drive its logic, not just llama-server's
+        #    env (Mistral-5-Nano parses LEVEL and RING itself and derives
+        #    MOE_* exports and even CLI args from them — exporting them only
+        #    before exec would be read by nothing: they are not llama-server
+        #    variables).
+        #  - right before the final exec: the later export wins, so this
+        #    defeats serve.sh's own hardcoded exports (Qwen3.8-Flash-Next's
+        #    MOE_* baseline).
+        # The exec's argv differs per launcher (Qwen3.8 execs "$SRV", Mistral
+        # execs "$BIN"), so inject before the first line that starts `exec "`
+        # rather than matching one literal; fail the build if either anchor
+        # (shebang / exec line) is missing. Redundant exports are harmless:
+        # `${"VAR:-"}` reads take the top copy, the final exports win regardless.
         # Plain flags need no patch: serve.sh appends "$@" to llama-server's
         # args and the last one wins.
         envs=$out/.tiered-envs
@@ -135,10 +146,12 @@ let
         )}
         srv=$share/launch/${s.forkDir}/serve.sh
         grep -q '^exec "' "$srv" || { echo "tieredServe: ${s.forkDir}/serve.sh has no top-level exec line to inject env before" >&2; exit 1; }
+        head -1 "$srv" | grep -q '^#!' || { echo "tieredServe: ${s.forkDir}/serve.sh does not start with a shebang" >&2; exit 1; }
         awk -v e="$envs" '{if (!done && $0 ~ /^exec "/) {while ((getline l < e) > 0) print l; done = 1} print}' "$srv" > "$srv.new"
-        mv "$srv.new" "$srv"
+        { head -n1 "$srv.new"; cat "$envs"; tail -n +2 "$srv.new"; } > "$srv.new2"
+        mv "$srv.new2" "$srv"
         chmod 755 "$srv"
-        rm "$envs"
+        rm "$envs" "$srv.new"
       ''}
       ${lib.concatStrings (
         lib.mapAttrsToList (

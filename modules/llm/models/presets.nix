@@ -225,11 +225,14 @@ let
       ],
       tags ? [ ],
       # Local overrides on top of serve.sh:
-      #   env  — exported right before serve.sh's final exec (the later export
-      #          wins; merged over the preset defaults below; helpers.nix
-      #          tieredServe injects before the first `exec "` line whatever
-      #          the launcher execs). null = inject nothing at all: serve.sh
-      #          runs as shipped and the moe-opt baseline below is skipped
+      #   env  — exported at the top of serve.sh (so launcher knobs parsed
+      #          there with ${VAR:-default}, like Mistral-5-Nano's LEVEL and
+      #          RING, actually take effect) AND again right before its final
+      #          exec (the later export wins over the launcher's own
+      #          hardcoded MOE_* baseline; helpers.nix tieredServe injects
+      #          before the first `exec "` line whatever the launcher execs).
+      #          null = inject nothing at all: serve.sh runs as shipped and
+      #          the moe-opt baseline below is skipped
       #   args — extra llama-server flags (serve.sh appends "$@"; the last one wins)
       #   cpus — taskset CPU list for the whole server
       #   cacheRamMiB — --cache-ram + --cache-idle-slots (park idle sessions in RAM)
