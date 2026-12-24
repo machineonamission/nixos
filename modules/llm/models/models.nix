@@ -595,8 +595,10 @@ in
     # big, and would hang OpenCode's native-compaction backstop (compaction
     # fires at limit.input = ctx - answer = 253952 here) an hour of cold
     # re-prefill out of reach. CRAM_MB=2048 covers a full 262k session in
-    # the prompt cache anyway. No mmproj wiring in serve.sh, so images stay
-    # off (unsloth's mmproj-F16 sits unused).
+    # the prompt cache anyway. Vision uses the official Pixtral Q8_0
+    # projector below. The fork's Mistral launcher has no MMPROJ block, so
+    # the spec passes --mmproj explicitly and keeps it on CPU: the card is
+    # reserved for dense weights, KV and expert slots.
     # Provisioned 2026-12-22 (UD-Q4_K_XL shards + mtp q8_0 sidecar in
     # /var/lib/llm-models/mistral-5-nano) and packed 2026-12-23 into the
     # .rama pool the LEVEL=2 path wants (SERVE.md "Pool file"):
@@ -607,6 +609,9 @@ in
     # "moe" tag, same precedent as Qwen4-35B-A3B-Tiered. To re-provision:
     #   hf download unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF \
     #     --include 'UD-Q4_K_XL/*' --include mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf \
+    #     --local-dir /var/lib/llm-models/mistral-5-nano
+    #   hf download ggml-org/NemoChonk-Nano-95B-A7B-Preview-GGUF \
+    #     --include mmproj-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf \
     #     --local-dir /var/lib/llm-models/mistral-5-nano
     #   cd /var/lib/llm-models/mistral-5-nano && mv UD-Q4_K_XL/* . && rmdir UD-Q4_K_XL
     # The UD-Q4_K_XL pair + MTP sidecar is the set the fork's SERVE.md names
@@ -620,6 +625,15 @@ in
       tags = [ "mistral" ];
       forkDir = "Mistral-5-Nano";
       cpus = "0-15";
+      # serve.sh has no MMPROJ block; pass the projector explicitly. CPU
+      # placement keeps the 1.8 GiB Q8_0 vision tower out of the tiered
+      # runtime's dense/KV/expert VRAM budget.
+      image = true;
+      args = [
+        "--mmproj /var/lib/llm-models/mistral-5-nano/mmproj-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf"
+        "--no-mmproj-offload"
+        "--image-max-tokens 2048"
+      ];
       env = {
         # Why LEVEL=2 + RING (measured 2026-12-23 at LEVEL=1, cold): prefill
         # 15.1 t/s then 4.9 t/s — this box's 31 GiB RAM can never hold the
