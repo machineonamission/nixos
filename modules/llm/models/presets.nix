@@ -211,7 +211,7 @@ let
         high = 12000;
         xhigh = 20000;
       },
-      maxPct ? null,
+      maxPct ? 70,
       # serve.sh: MOE_THINK_ANSWER (server default 12000), answer room on top of the cap
       answer ? 12000,
       image ? false,
