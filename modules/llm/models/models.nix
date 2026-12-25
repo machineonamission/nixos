@@ -658,6 +658,9 @@ in
         # exactly what survives this box's page-cache roulette.
         LEVEL = "2";
         RING = "1";
+
+        # i think this setrting is Not applicable to this model
+        
         # The ring streams each layer's experts; this var splits how much of
         # that stream reads through the page cache (the first G GiB of
         # CPU-tier weights; MOE_RING_CACHE_READ=1, resident-or-O_DIRECT
@@ -667,7 +670,8 @@ in
         # (reclaim churn, no speed win: NVMe is the floor). 22 is the value
         # that survived the 14/22/26 scan on the Flash-Next spec (26
         # "risks RAM pressure on 31 GB", 14 no worse); same box, same reason.
-        MOE_PREFILL_RING_CACHE_GB = 22 - 6; # TODO: 22 if headless, like less than that for igpu/other modes yeesh it slams da swap
+        # 
+        # MOE_PREFILL_RING_CACHE_GB = 22 - 6; # TODO: 22 if headless, like less than that for igpu/other modes yeesh it slams da swap
         DYN_FIT_MB = 256;
         THREADS = 16;
 
@@ -675,8 +679,10 @@ in
         MOE_DYN_PRED = "1";
         MOE_DYN_PRED_POOL = "1";
 
-        CRAM_MB = 6*1024;
-        CTX_CKPT = 32;
+        MOE_POOL_PIN_MB = 16*1024;
+        
+        CRAM_MB = 4*1024;
+        CTX_CKPT = 16;
       };
       ctx = 262144;
       maxOutput = 65536;
