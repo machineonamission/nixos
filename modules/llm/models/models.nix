@@ -667,7 +667,16 @@ in
         # (reclaim churn, no speed win: NVMe is the floor). 22 is the value
         # that survived the 14/22/26 scan on the Flash-Next spec (26
         # "risks RAM pressure on 31 GB", 14 no worse); same box, same reason.
-        MOE_PREFILL_RING_CACHE_GB = "22";
+        MOE_PREFILL_RING_CACHE_GB = 22 - 6; # TODO: 22 if headless, like less than that for igpu/other modes yeesh it slams da swap
+        DYN_FIT_MB = 256;
+        THREADS = 16;
+
+        PREDICT = "1";
+        MOE_DYN_PRED = "1";
+        MOE_DYN_PRED_POOL = "1";
+
+        CRAM_MB = 6*1024;
+        CTX_CKPT = 32;
       };
       ctx = 262144;
       maxOutput = 65536;
