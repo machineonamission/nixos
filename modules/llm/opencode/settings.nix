@@ -42,13 +42,17 @@ in
 
   permissions = permissions.global;
 
-  agents = permissions.agents /* // {
-    # built-in title agent -> the tiny title models (device per mode; thinking off by default)
-    title.model = {
-      providerID = "llama-claw";
-      model = "title";
-    };
-  }*/;
+  agents = permissions.agents
+  /*
+    // {
+      # built-in title agent -> the tiny title models (device per mode; thinking off by default)
+      title.model = {
+        providerID = "llama-claw";
+        model = "title";
+      };
+    }
+  */
+  ;
 
   providers = import ./providers.nix {
     inherit
@@ -86,7 +90,8 @@ in
         matchPackage = "@machine-squared/llama-claw";
         servers = {
           llama-claw = {
-            baseURL = if flavor == "desktop" then "http://localhost:9930/v1" else "https://llama-swap.melhome.me/v1";
+            baseURL =
+              if flavor == "desktop" then "http://localhost:9930/v1" else "https://llama-swap.melhome.me/v1";
             apiKey = "{file:${secrets}/llama-swap-key}";
           };
           # qwen-profiler = {
@@ -147,13 +152,23 @@ in
     # "${home}/.config/opencode/M2-GIT-GITHUB.md"
   ];
 
-  # Native compaction is the LAST RESORT; DCP (dcp.nix) is the context manager.
-  # It fires exactly at each model's limit.input (providers.nix: the real room for
-  # the prompt), or when the server rejects a prompt as too long.
+  # Native compaction IS the context manager (DCP is off, dcp.nix: its compress
+  # rewrites history and kills the KV cache the same way). The buffer is NOT a
+  # safety margin — it is the cache-preservation knob (2026-12-24 llama-swap log):
+  # OpenCode sizes requests with chars/4 (util/token.ts), which undercounts
+  # tool/JSON/log-heavy transcripts ~30% below llama.cpp's tokenizer, so a low
+  # buffer fires past the real window: the prompt 400s, the overflow retry
+  # ALWAYS takes the flatten path (compaction.ts flattenAndDropOldest: history
+  # as one text blob, tools: []), the prefix then diverges at the system prompt
+  # alone (9947/217366), rama's hybrid delta-net model can rewind KV only to a
+  # context checkpoint (none below the divergence), and the whole flattened
+  # transcript re-prefills: 217k tokens ~ 5 min at 750 t/s. At 35% compaction
+  # fires while the verbatim/structured-history request still fits, so it keeps
+  # the KV prefix and re-prefills only the few-k-token summary prompt instead.
   compaction = {
     auto = true;
-    buffer = "15%"; # default
-    background = false;  # i think `true` only makes sense if you have >1 slots, which i dont
+    buffer = "35%";
+    background = false; # i think `true` only makes sense if you have >1 slots, which i dont
   };
 
   experimental = {
