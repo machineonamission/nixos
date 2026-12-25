@@ -42,6 +42,7 @@
       # modelsDiscovery.enabled = true;
       baseURL = if flavor == "desktop" then "http://localhost:9930/v1" else "https://llama-swap.melhome.me/v1";
       apiKey = "{file:${secrets}/llama-swap-key}";
+      compaction.type = "summary";
     };
   };  
   # qwen-profiler = {
