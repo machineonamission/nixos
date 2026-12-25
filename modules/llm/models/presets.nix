@@ -290,6 +290,7 @@ let
         tags
         cpus
         cacheRamMiB
+        args
         ;
       # Direct stores into GPU memory (fork SERVE.md §Direct stores): expert-
       # cache slot buffers are CPU-mapped and the uploader stores weights into
