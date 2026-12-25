@@ -61,7 +61,10 @@ let
     # EXCEED_CONTEXT_SIZE error is what makes OpenCode compact in place; the
     # SERVE.md suggestion to zero it predates the fork's 2026-11-28 margin
     # refinement and would suppress that path.
-    env.MOE_THINK_CHAIN_OPENAI = "1";
+    env = {
+      MOE_THINK_CHAIN_OPENAI = "1";
+      MOE_COMPACT_THINKING = "1";
+    };
     # Vision: unsloth's Flash-Next mmproj (qwen3vl_merger, projection dim 2560 = the
     # model's embedding; the 27B mmproj files are 5120 and do not fit). serve.sh turns
     # images on (2048 tokens each) when models/mmproj-F16.gguf exists.
@@ -682,7 +685,8 @@ in
         # MOE_POOL_PIN_MB = 8*1024;
         
         CRAM_MB = 4*1024;
-        CTX_CKPT = 16;
+        CTX_CKPT = 3;
+        MOE_COMPACT_THINKING = "1";
       };
       ctx = 262144;
       maxOutput = 65536;
