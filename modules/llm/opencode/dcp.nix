@@ -16,9 +16,7 @@
     "https://raw.githubusercontent.com/Opencode-DCP/opencode-dynamic-context-pruning/master/dcp.schema.json";
   
   # DISABLED TEMPORARILY, the re-prefill stalls in rama are so much slower than normal compaction its not worth it 
-  enabled = false;
-
-
+  enabled = true;
 
   compress = {
     # DCP is the context manager (native compaction is the last resort, settings.nix):
@@ -26,7 +24,7 @@
     # the thresholds fixed (summaryBuffer would raise max by the summaries' size).
     # 2026-11-28: with the defaults a tiered session grew 94k -> 139k past max (113k)
     # without one compress call, and native compaction caught it.
-    # summaryBuffer = false;
+    summaryBuffer = false;
     minContextLimit = "33%";
     # nudgeForce = "soft";
     # nudgeFrequency = 10;

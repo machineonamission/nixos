@@ -166,8 +166,8 @@ in
   # fires while the verbatim/structured-history request still fits, so it keeps
   # the KV prefix and re-prefills only the few-k-token summary prompt instead.
   compaction = {
-    auto = true;
-    buffer = "15%";
+    auto = false;
+    buffer = 0;
     background = false; # i think `true` only makes sense if you have >1 slots, which i dont
   };
 
@@ -245,10 +245,6 @@ in
     knowledge-base = {
       path = "~/Projects/your knowledge base";
       description = "Legacy LLM-maintained 'knowledge base' that should mostly be kept in opencode memories now.";
-    };
-    etc-nixos = {
-      path = "/etc/nixos";
-      description = "Default directory for NixOS system configuration. Root owned.";
     };
     nixos-config = {
       path = "/home/melody/nixos";
