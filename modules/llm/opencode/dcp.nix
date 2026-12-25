@@ -14,6 +14,12 @@
 {
   "$schema" =
     "https://raw.githubusercontent.com/Opencode-DCP/opencode-dynamic-context-pruning/master/dcp.schema.json";
+  
+  # DISABLED TEMPORARILY, the re-prefill stalls in rama are so much slower than normal compaction its not worth it 
+  enabled = false;
+
+
+
   compress = {
     # DCP is the context manager (native compaction is the last resort, settings.nix):
     # above max, nudge on EVERY request (default: every 5th) and strongly; and keep

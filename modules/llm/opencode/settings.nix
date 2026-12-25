@@ -152,8 +152,8 @@ in
   # the prompt), or when the server rejects a prompt as too long.
   compaction = {
     auto = true;
-    buffer = 0;
-    background = false;
+    buffer = "15%"; # default
+    background = false;  # i think `true` only makes sense if you have >1 slots, which i dont
   };
 
   experimental = {
