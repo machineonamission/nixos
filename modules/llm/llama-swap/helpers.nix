@@ -119,6 +119,8 @@ let
       "F16C"
       "BMI2"
       "AVX_VNNI"
+      # mistral nemochonk
+      "CUDA_RM_MAP"
     ]
   );
   llama-cpp-rama =

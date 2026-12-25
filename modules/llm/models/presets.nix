@@ -211,7 +211,7 @@ let
         high = 12000;
         xhigh = 20000;
       },
-      maxPct ? 70,
+      maxPct ? null,
       # serve.sh: MOE_THINK_ANSWER (server default 12000), answer room on top of the cap
       answer ? 12000,
       image ? false,
@@ -236,9 +236,11 @@ let
       #   args — extra llama-server flags (serve.sh appends "$@"; the last one wins)
       #   cpus — taskset CPU list for the whole server
       #   cacheRamMiB — --cache-ram + --cache-idle-slots (park idle sessions in RAM)
-      env ? { },
+      env ? { 
+        
+      },
       args ? [ ],
-      cpus ? null,
+      cpus ? "0-15",
       cacheRamMiB ? null,
       # DCP compress nudges (opencode/dcp.nix) in absolute tokens: reminders from
       # `min`, strong nudges from `max`. Fixed, NOT scaled with ctx: the window is
@@ -290,8 +292,15 @@ let
         tags
         cpus
         cacheRamMiB
-        args
         ;
+
+        env = env // {
+          MOE_DYN_VK = 3;
+          MOE_POOL_PIN_MB = 8192 * 2;
+        };
+        args = args ++ [
+          "--cache-idle-slots"
+        ];
       # Direct stores into GPU memory (fork SERVE.md §Direct stores): expert-
       # cache slot buffers are CPU-mapped and the uploader stores weights into
       # them directly instead of staging in pinned memory and copying (~105 ->
@@ -302,15 +311,6 @@ let
       # automatically. MOE_DYN_VK_PROBE stays off: a no-op safety net since
       # MOE_RM_PIECES that once cost ~3% decode on Flash-Next. Per-model env
       # overrides this; env = null skips the whole thing (see the arg docs).
-      env =
-        if env == null then
-          { }
-        else
-          {
-            MOE_DYN_VK = 3;
-            MOE_POOL_PIN_MB = 8192 * 2;
-          }
-          // env;
     };
 
   # strataModel — a model served by Strata (https://github.com/Niko1221/Strata),

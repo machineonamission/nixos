@@ -81,7 +81,7 @@
       image = true;
       args = [
         "--mmproj /var/lib/llm-models/mistral-5-nano/mmproj-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf"
-        "--no-mmproj-offload"
+        "--no-mmproj-offload"  # are you sure
         "--image-max-tokens 2048"
       ];
       env = {
@@ -91,7 +91,7 @@
         
         MOE_PREFILL_RING_CACHE_GB = 22; # TODO: what the fuck does this param do i dont understand it
         
-        DYN_FIT_MB = 256;
+        # DYN_FIT_MB = 256;
         THREADS = 16;
 
         PREDICT = "1";

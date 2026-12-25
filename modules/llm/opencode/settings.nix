@@ -113,10 +113,10 @@ in
 
   compaction = {
     auto = true;
-    buffer = "33%";
+    buffer = "20%";
     # i think `true` only makes sense if you have >1 slots, which i dont
     # i am not 100% sure of this though ill be fr
-    background = false; 
+    background = true; 
   };
 
   experimental = {
