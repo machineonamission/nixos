@@ -66,9 +66,9 @@ in
     "@plannotator/opencode@latest"
     "opencode-tps-meter@latest"
     "opencode-wakatime@latest"
-    "@mohak34/opencode-notifier"
+    #"@mohak34/opencode-notifier"
     #"@upstash/context7-opencode"
-    "@tarquinen/opencode-dcp@latest" # config: generated ~/.config/opencode/dcp.jsonc (dcp.nix)
+   # "@tarquinen/opencode-dcp@latest" # config: generated ~/.config/opencode/dcp.jsonc (dcp.nix)
     "@nandoblanco/opencode-local-search@latest"
     "@nandoblanco/opencode-local-memory@latest"
     "@nandoblanco/opencode-local-backup@latest"
@@ -94,45 +94,9 @@ in
               if flavor == "desktop" then "http://localhost:9930/v1" else "https://llama-swap.melhome.me/v1";
             apiKey = "{file:${secrets}/llama-swap-key}";
           };
-          # qwen-profiler = {
-          #   baseURL = "http://127.0.0.1:8080/v1";
-          #   apiKey = false;
-          #   displayName = "Flash-Next :8080 (profiling)";
-          #   defaultContext = 262144;
-          #   defaultOutput = 131072;
-          #   extraModels = [
-          #     {
-          #       id = "qwen-profiler";
-          #       name = "Flash-Next NoBoost (:8080, profiling)";
-          #       context = 262144;
-          #       input = 240144;
-          #       output = 131072;
-          #       efforts = [
-          #         "low"
-          #         "medium"
-          #         "high"
-          #         "xhigh"
-          #         "max"
-          #       ];
-          #       tools = true;
-          #       image = true;
-          #       settings.reasoningEffort = "low";
-          #     }
-          #   ];
-          # };
+        
         };
       }
-
-      # Profiling runs (~/flashprof-kit/run.sh) stop llama-swap and bind the
-      # fork's serve.sh to :8080 directly. This llama-claw server targets that
-      # server; the model is a synthesized extraModels entry because plain
-      # llama-server reports no meta.llamaswap block (its /v1/models id is the
-      # model store path), so the Nix-side numbers ARE the catalog: limits
-      # mirror the llama-swap NoBoost entry (ctx 262144, output 131072,
-      # prompt room = ctx - (xhigh 20k/2 + answer 12k), per presets.nix) and
-      # the server itself is authoritative for the effort ladder.
-      # // lib.optionalAttrs isDesktop {
-
       // lib.optionalAttrs (ffmpeg != null) {
         ffmpeg = "${ffmpeg}/bin/ffmpeg";
       };
@@ -140,35 +104,19 @@ in
   ];
 
   # Extra instruction files, on top of the AGENTS.md files OpenCode finds itself
-  # (global one + cwd up to ~, and nearby ones lazily when the read tool opens a file).
-  # Relative names are searched from the cwd up to the project root, and EVERY match
-  # is loaded. So no "CLAUDE.md" / "README.md" here: CLAUDE.md is the long-form doc
-  # for Claude Code (1M context), much too big and Claude-flavored for local models
-  # with ~160k. The CLAUDE.md fallback for dirs without AGENTS.md is off as well
-  # (OPENCODE_DISABLE_CLAUDE_CODE_PROMPT, hm-module.nix).
+
   instructions = [
     "AGENTS.md"
     "MACHINE-SQUARED.md"
     # "${home}/.config/opencode/M2-GIT-GITHUB.md"
   ];
 
-  # Native compaction IS the context manager (DCP is off, dcp.nix: its compress
-  # rewrites history and kills the KV cache the same way). The buffer is NOT a
-  # safety margin — it is the cache-preservation knob (2026-12-24 llama-swap log):
-  # OpenCode sizes requests with chars/4 (util/token.ts), which undercounts
-  # tool/JSON/log-heavy transcripts ~30% below llama.cpp's tokenizer, so a low
-  # buffer fires past the real window: the prompt 400s, the overflow retry
-  # ALWAYS takes the flatten path (compaction.ts flattenAndDropOldest: history
-  # as one text blob, tools: []), the prefix then diverges at the system prompt
-  # alone (9947/217366), rama's hybrid delta-net model can rewind KV only to a
-  # context checkpoint (none below the divergence), and the whole flattened
-  # transcript re-prefills: 217k tokens ~ 5 min at 750 t/s. At 35% compaction
-  # fires while the verbatim/structured-history request still fits, so it keeps
-  # the KV prefix and re-prefills only the few-k-token summary prompt instead.
   compaction = {
-    auto = false;
-    buffer = 0;
-    background = false; # i think `true` only makes sense if you have >1 slots, which i dont
+    auto = true;
+    buffer = "33%";
+    # i think `true` only makes sense if you have >1 slots, which i dont
+    # i am not 100% sure of this though ill be fr
+    background = false; 
   };
 
   experimental = {
@@ -176,28 +124,13 @@ in
   };
 
   mcp.servers = {
-    # home_assistant = {
-    #   type = "remote";
-    #   url = "https://ha.melhome.me/api/mcp";
-    #   headers.Authorization = "Bearer ${secret "home-assistant-token"}";
-    # };
-    # the webhook id IS the credential
     ha-mcp = {
       type = "remote";
       url = secret "ha-mcp-url";
     };
-    # gh_grep = {
-    #   type = "remote";
-    #   url = "https://mcp.grep.app";
-    # };
-  }
-  # `listen`/audio MCP server retired 2026-12-11: OpenCode core stubs non-image
-  # MCP binary results ("[Binary resource … saved to …]"), so inline audio from
-  # MCP never reached a model. llama-claw now intercepts the Read tool itself
-  # (see ~/Projects/llama-claw src/read-audio.ts): `read` on a video/exotic-audio
-  # file is transcoded to 16 kHz mono WAV on the fly via the ffmpeg path below.
-  ;
-
+  };
+   
+ 
   # Everything here is shared between machines EXCEPT the two path-based
   # references at the bottom (desktop checkouts the tablet doesn't have).
   # Repository references are cloned+cached by OpenCode itself, on each
