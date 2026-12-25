@@ -167,7 +167,7 @@ in
   # the KV prefix and re-prefills only the few-k-token summary prompt instead.
   compaction = {
     auto = true;
-    buffer = "35%";
+    buffer = "15%";
     background = false; # i think `true` only makes sense if you have >1 slots, which i dont
   };
 

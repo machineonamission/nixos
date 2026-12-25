@@ -9,9 +9,9 @@
 { pkgs }:
 pkgs.llama-swap.overrideAttrs (
   finalAttrs: old: {
-    version = "280";
+    version = "286";
     src = old.src.override {
-      tag = "v${finalAttrs.version}";
+      tag = "v286";
       hash = "sha256-6rN/iTjQvxPFrZxHGfgh82dJowmumlG+hASr/HCMrj0=";
     };
     vendorHash = "sha256-ESaG4DYGGlK+tPM9qHMcDSI0TLkg+DdMC6E8ik0jxIw=";
