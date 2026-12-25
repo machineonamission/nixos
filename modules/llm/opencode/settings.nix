@@ -63,7 +63,7 @@ in
   };
 
   plugins = [
-    "@plannotator/opencode@latest"
+    # "@plannotator/opencode@latest" THIS BITCH HAS BEEN BREAKING COMPACTION-
     "opencode-tps-meter@latest"
     "opencode-wakatime@latest"
     #"@mohak34/opencode-notifier"
