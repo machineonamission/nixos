@@ -561,24 +561,26 @@ in
     # ---- Mistral 5 Nano (NemoChonk-Nano-95B-A7B-Preview) ---------------------
     # 95.2B / 6.7B-active MoE (512 experts, top-10 + shared expert), GDP
     # linear-attention hybrid + 8 sparse-attention blocks, MTP head: the fork's
-    # second tiered model (fork launch/Mistral-5-Nano/, SERVE.md there). Only
-    # the ~5 GiB dense Q8_0 part needs the card next to the KV + expert slots;
+    # second tiered model (fork launch/Mistral-5-Nano/). Local upstream docs:
+    # /home/melody/Projects/rama/launch/Mistral-5-Nano/SERVE.md
+    # (deployed source is the rama input pinned in flake.lock, currently a419d12).
+    # Only the ~5 GiB dense Q8_0 part needs the card next to the KV + expert slots;
     # the ~45 GiB of MXFP4 experts stream from the NVMe.
     # The fork's launcher ships WITHOUT the moe-opt effort table (no
     # MOE_EFFORT_BUDGETS, no -n, no MOE_THINK_ANSWER): thinking is the chat
     # template's own (efforts low|high|max; card default high, serve.sh starts
     # the server at low via EFFORT and passes reasoning_effort as a
     # chat-template kwarg), so this spec owns the window numbers
-    # (checkServeSh only compares what the serve.sh declares). As of b2bd844
-    # the launcher is fully self-contained: MTP drafts run inside the main
+    # (checkServeSh only compares what the serve.sh declares). The current
+    # a419d12 launcher is fully self-contained: MTP drafts run inside the main
     # graph (MOE_MTP_GRAPH, the q8_0 file attached as a MOE_MTP_SIDECAR at
     # load; only the MTP_GRAPH=0 fallback loads it separately, and DYN_FIT_MB
     # counts it there), and it ships its own prompt cache (-cram 2048) and
     # context checkpoints (--ctx-checkpoints 8). presets.nix appends
     # --spec-draft-n-max 1: same value as serve.sh's MTP_N default here, so
     # the fork's "specified multiple times" warning is harmless — but it
-    # would silently pin drafts to 1 if MTP_N were raised; override with
-    # args.
+    # also pins the draft count to 1 when MTP_N is raised or DFLASH_FILE is
+    # used with DFLASH_N > 1; adjust the preset's appended flag for those cases.
     # ctx: native 1M (nemochonk.context_length = 1048576 in the GGUF); the
     # fork ships 32768 and tests 65536; presets.nix injects its own -c so the
     # spec owns the window (serve.sh's CTX only governs standalone runs).
@@ -587,9 +589,11 @@ in
     # see the Flash-Next SERVE.md "Not CPU-mapped" note) backs the q8_0 KV
     # only as the session fills it and lends the unused tail to the expert
     # arena — a big -c costs nothing until a session actually uses it. Only
-    # the 8 sparse-attention layers carry KV: measured ~6 KiB/token at the
-    # eager -c 131072 (612 + 153 MiB CUDA0 at LEVEL=1), so a session FULL to
-    # 262144 costs ~1.7 GiB of arena — survivable. 262144 is the pick,
+    # the 8 sparse-attention layers carry KV. The older eager-KV measurement
+    # was ~6 KiB/token at -c 131072 (612 + 153 MiB CUDA0); current serve.sh
+    # also enables KV lending at LEVEL=1, so that is not a fallback baseline.
+    # A session FULL to 262144 was estimated at ~1.7 GiB of arena — survivable.
+    # 262144 is the pick,
     # matching the Flash-Next family: 1M would eat ~7 GiB and starve the
     # arena into a decode collapse the moment a session really grew that
     # big, and would hang OpenCode's native-compaction backstop (compaction
@@ -614,11 +618,11 @@ in
     #     --include mmproj-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf \
     #     --local-dir /var/lib/llm-models/mistral-5-nano
     #   cd /var/lib/llm-models/mistral-5-nano && mv UD-Q4_K_XL/* . && rmdir UD-Q4_K_XL
-    # The UD-Q4_K_XL pair + MTP sidecar is the set the fork's SERVE.md names
-    # first (and the only one the .rama pool file for LEVEL=2 direct stores can
-    # come from); lmstudio-community's MXFP4_MOE pair also works (MTP in-file,
-    # no sidecar) — serve.sh searches UD-Q4_K_XL before MXFP4_MOE, both are
-    # wired below, whichever lands wins.
+    # The provisioned UD-Q4_K_XL pair + MTP sidecar is the set named first in
+    # SERVE.md. Current docs also allow pool files from smaller quants;
+    # lmstudio-community's MXFP4_MOE pair works with in-file MTP (no sidecar).
+    # serve.sh searches .rama, UD-Q4_K_XL, MXFP4_MOE, then smaller GGUFs; the
+    # files below wire the provisioned set, with .rama preferred when present.
     "Mistral-5-Nano-Tiered" = tieredModel {
       name = "RAMA Mistral 5 Nano (NemoChonk 95B tiered)";
       quant = "UD-Q4_K_XL (unsloth, MXFP4 experts)";
@@ -640,17 +644,17 @@ in
         # ~49 GiB of experts, so prefill is permanent NVMe streaming and the
         # 64-slot pool just thrashes it; clients timed out mid-prefill and
         # llama-swap SIGKILLed the stuck batch (looked like a hang, was not
-        # one — see memory/environment notes). LEVEL=2: direct stores into
-        # GPU memory (RM_MAP compiled into our x86-64 builds; SERVE.md: falls
-        # back to staged copies if a mapping fails) + MOE_KV_LEND; RING=1:
-        # prompts >= 1024 new tokens give up the slots and stream every
-        # layer's experts through 2 x 1.6 GiB ring buffers. Both are
-        # unmeasured on CUDA with this model (the fork's published numbers
-        # are warm AMD --hip runs with a .rama); first CUDA operator. If the
-        # ring or a direct store misbehaves, fall back LEVEL = "1"; the
-        # presets baseline's 16 GiB MOE_POOL_PIN_MB stays on deliberately —
-        # a private, non-reclaimable expert cache is exactly what survives
-        # this box's page-cache roulette.
+        # one — see memory/environment notes). Keep the current a419d12
+        # defaults: with .rama + LEVEL=2 + RING=1, serve.sh enables direct
+        # stores, MOE_KV_LEND, MOE_DYN_ARENA, MOE_RING_DIRECT, MOE_MIDPASS and
+        # PREDICT. SERVE.md marks the newest CUDA paths as untested; use its
+        # troubleshooting switches if needed rather than treating LEVEL=1 as
+        # an old-behavior fallback (it also enables KV lending and buffers).
+        # With .rama, RING starts at 1792 new tokens and uses RING_UB=8192.
+        # Level 2 with .rama also passes -ub 1024 and sets MOE_POOL_DLS_TRANSIT=1.
+        # The presets baseline's 16 GiB MOE_POOL_PIN_MB deliberately overrides
+        # serve.sh's 8192 default: a private, non-reclaimable expert cache is
+        # exactly what survives this box's page-cache roulette.
         LEVEL = "2";
         RING = "1";
         # The ring streams each layer's experts; this var splits how much of
@@ -679,8 +683,9 @@ in
       ];
       # keys = the names serve.sh opens under models/Mistral-5-Nano/ (its MODEL
       # search list + MTP_FILE); the -00002 shards exist so the GGUF loader
-      # finds its sibling next to the opened -00001 (MTP dropped with a
-      # warning if the sidecar is absent).
+      # finds its sibling next to the opened -00001. With .rama, MTP_GRAPH=1
+      # prefers the .pool.gguf sidecar; MTP_GRAPH=0 needs the plain sidecar.
+      # MTP is dropped with a warning if the required sidecar is absent.
       # ALL .rama parts must be next to the header (symlinked in place here):
       # llama-rama.cpp scans the header's directory for the vocab/dense/moe
       # files by their sha256 identifiers — a header alone fails to load
