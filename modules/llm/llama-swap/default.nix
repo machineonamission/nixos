@@ -225,15 +225,19 @@ in
         ) catalog.profiles)
         // kvSelectors;
 
-      # The on/off switch. Inactive (default) = every id runs its raw server;
-      # active = each id is rewritten to its `-kv` twin before routing, so
+      # The on/off switch. Inactive = every id runs its raw server; active =
+      # each id is rewritten to its `-kv` twin before routing, so
       # llama-proxy-cache sits in front of whatever model you ask for, sharing
-      # meldesktop.llm.slotStore. Survives config reloads? No — llama-swap
-      # starts with no profile selected; the toggle is runtime, per boot.
+      # meldesktop.llm.slotStore. This profile is the STARTUP DEFAULT
+      # (hooks.on_startup below); `{"name":null}` via the API turns it off for
+      # the boot.
       profiles.kvcache = {
         description = "Run every model/selector behind llama-proxy-cache (KV slot save/restore in ${config.meldesktop.llm.slotStore})";
         pins = kvPins;
       };
+
+      # Start with kvcache active (also re-applied after a config reload).
+      hooks.on_startup.profile = "kvcache";
 
       healthCheckTimeout = 500; # seconds; big models load slowly
 
