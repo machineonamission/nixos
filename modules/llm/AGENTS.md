@@ -3,17 +3,25 @@
 - `models/`: THE model list, plain data. Add or change a model or profile only
   here. Each entry becomes a llama-swap model AND an OpenCode model
   `llama-swap/<id>` (with effort variants).
-  - `models.nix`: models, grouped by device, with tags.
+  - `models.nix`: device groups (cpu / vram / igpu) assembled from per-family
+    files under the backend folders `llama/` (plain llama.cpp), `rama/` (fork
+    serve.sh tiered, + the plain rama-server flashNext slices) and `strata/`.
+    Each family file returns `{ <group> = { <id> = spec; }; }`.
   - `profiles.nix`: model sets picked by tag (`match`, `prefer`, `fallback`). See its header.
   - `presets.nix`: shared defaults.
 - `llama-swap/`: turns specs into llama-server flags (`helpers.nix`, which also
   builds llama.cpp from the `llama-cpp` input) and pins llama-swap (`package.nix`).
+  The web UI's Models grouping is hard-coded by capability class (Chat/Image/
+  Audio/Embed/...) — there is no user-defined category field (checked through
+  v286/main), so `capabilities` + `metaFor` metadata are the only UI levers;
+  `routing.groups` would change swap behavior, not the UI.
 - `llama-proxy-cache/`: package for lpcache, the KV-slot-cache proxy. Every
   llama.cpp model has an unlisted `<id>-kv` twin that runs lpcache in front of
   the real server (helpers.nix `kvEntry`); the llama-swap `kvcache` profile
-  pins every model+selector ID to its twin (toggle: web UI Profiles, or
-  `curl -X PUT localhost:9930/api/profiles/active -d '{"name":"kvcache"}'`,
-  `{"name":null}` = off; llama-swap always starts with no profile). Slot KV
+  pins every model+selector ID to its twin and is the startup default
+  (`hooks.on_startup.profile`; toggle off at runtime with the web UI Profiles
+  page or `curl -X PUT localhost:9930/api/profiles/active -d '{"name":null}'`).
+  Slot KV
   files share ONE dir, `meldesktop.llm.slotStore` (move it to a spare SSD by
   overriding the option — the unit has RequiresMountsFor on it). Strata has no
   kv twin (no slot save/restore API).
