@@ -59,6 +59,7 @@
     ./compat/portable.nix # nix-ld library set + run-portable wrapper
     ./compat/appimage.nix # appimage binfmt, appimage-run, bubblewrap
     ./compat/usr-share-mounts.nix # /usr/share/{fonts,icons,themes} for flatpak
+    ./compat/gnustep-base-clang23.nix # TEMP: unar<-bottles fix, drop after next nixpkgs bump
     ./compat/wine-apps # Windows apps: one mutable Wine prefix each, launcher, MSIX updates, ntsync
 
     # local LLMs (models/ is plain data, not a module)
