@@ -110,7 +110,7 @@ in
   };
 
   # Models on the RTX 5070 Ti (CUDA0). Coders claim the whole card: one at a time.
-  vram = {
+  vram = rec {
     # HA voice on the RTX while no coder holds it: first target of the `jarvis`
     # selector, loaded on demand (cold start ~4 s load + ~2.5 s prefill from the
     # local HF cache), unloaded after 600 s idle, evicted by any coder.
@@ -578,9 +578,10 @@ in
     # counts it there), and it ships its own prompt cache (-cram 2048) and
     # context checkpoints (--ctx-checkpoints 8). presets.nix appends
     # --spec-draft-n-max 1: same value as serve.sh's MTP_N default here, so
-    # the fork's "specified multiple times" warning is harmless — but it
-    # also pins the draft count to 1 when MTP_N is raised or DFLASH_FILE is
-    # used with DFLASH_N > 1; adjust the preset's appended flag for those cases.
+    # the fork's "specified multiple times" warning is harmless. The DFlash
+    # variant below appends --spec-draft-n-max 4 after that default (and sets
+    # DFLASH_N=4), so the later flag wins; raise MTP_N/DFLASH_N only with a
+    # corresponding later draft-count override.
     # ctx: native 1M (nemochonk.context_length = 1048576 in the GGUF); the
     # fork ships 32768 and tests 65536; presets.nix injects its own -c so the
     # spec owns the window (serve.sh's CTX only governs standalone runs).
@@ -711,6 +712,26 @@ in
           "/var/lib/llm-models/mistral-5-nano/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00002-of-00002.gguf";
         "Mistral-5-Nano/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf" =
           "/var/lib/llm-models/mistral-5-nano/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf";
+      };
+    };
+
+    # Optional DFlash2 draft variant. Reuse the MTP spec, but append 4 after
+    # the preset's --spec-draft-n-max 1 so the later flag wins. DFLASH_FILE is
+    # absolute because serve.sh checks it before its own model-dir setup.
+    # GGUF source: nxtlvltech/NemoChonk-Nano-95B-A7B-B-Line-DBlaze-V2,
+    # gguf-v2-step4000/nemochonk-dblaze2-v2-step4000-q8_0.gguf; SHA256SUMS verified.
+    "Mistral-5-Nano-Tiered-DFlash" = Mistral-5-Nano-Tiered // {
+      name = "RAMA Mistral 5 Nano (NemoChonk 95B tiered, DFlash 2)";
+      quant = "UD-Q4_K_XL + DFlash2 Q8_0";
+      tags = [
+        "mistral"
+        "dflash"
+      ];
+      mtp = null;
+      args = Mistral-5-Nano-Tiered.args ++ [ "--spec-draft-n-max 4" ];
+      env = Mistral-5-Nano-Tiered.env // {
+        DFLASH_FILE = "/var/lib/llm-models/mistral-5-nano/nemochonk-dblaze2-v2-step4000-q8_0.gguf";
+        DFLASH_N = "4";
       };
     };
 
