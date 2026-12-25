@@ -103,6 +103,7 @@
         # not sure if these fix things or not lolsies
         MOE_THINK_CHAIN_OPENAI = 1;
         MOE_COMPACT_THINKING = "1";
+        MTP_N = 1;
 
         
       };
@@ -174,8 +175,10 @@
       env = Mistral-5-Nano-Tiered.env // {
         # https://huggingface.co/nxtlvltech/NemoChonk-Nano-95B-A7B-B-Line-DBlaze-V2
         DFLASH_FILE = "/var/lib/llm-models/mistral-5-nano/nemochonk-dblaze2-v2-step4000-q8_0.gguf";
+        MTP_N = 0;
         DFLASH_N = 15; # taken from repo?
-        # DYN_FIT_MB = "2048";
+        # draft model is ~700 MiB, and it doesnt seem to fit propah
+        DYN_FIT_MB = 1024;
         # PREDICT = "1";
         # MOE_DYN_PRED = "1";
         # MOE_DYN_PRED_POOL = "1";
