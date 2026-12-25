@@ -13,37 +13,10 @@ let
     name = "RAMA Qwen3.8-Flash-Next (base args)";
     quant = "rev4_rbf_m48_a8_a1u7x64 (trellis tiers)";
     tags = [ "qwen3.8-flash" ];
-    # serve.sh as the fork ships it, plus local speed-only tuning (no quality
-    # effect), measured 2026-11-27 on the 5070 Ti / i7-14700K box (saver mode,
-    # decode t/s over 6 prompts; run-to-run noise ~8%; stock serve.sh = 82-89):
-    #   cpus 0-15 (P-cores, taskset), -t 8: ~90 (-t 6: 73, -t 12: 80)
-    #   --spec-draft-n-max 3: 52 (much slower); MOE_PREFILL_RING_CACHE_GB 14/22/26:
-    #     no decode change (26 risks RAM pressure on 31 GB).
-    # Left out on purpose: env.MOE_DYN_BOOST = "2.0" gave 96-100 t/s (~+16%) but
-    # ~+16% mean KLD on code (the fork's KL data), so serve.sh's 1.5 stays.
-    # ctx: 262144 is the default now (presets.nix; the window is pay-as-you-go
-    # via KV lending, and Nix injects -c so the fork's own CTX is not involved).
-    # First attempt at 262144 (2026-11-27) was backed out with the OOM fixes
-    # (CLAUDE.md "Context"/"Memory" notes): the fork's pinned host buffers can
-    # scale with -c. If RAM fragments again, set ctx lower HERE — nothing in
-    # the fork needs to change.
+
     cpus = "0-15";
-    # parked OpenCode sessions in host RAM instead of re-prefilled: 6 GiB (~3-4
-    # sessions of 90k), was 8. serve.sh alone: -cram 2048, no --cache-idle-slots.
-    # cacheRamMiB = 6144;
-    # `max` effort: chunked thinking on the OpenAI endpoint (SERVE.md §max).
-    # Installed opencode is v2.4.4+5b84793, whose runner (packages/core/src/
-    # session/runner/llm.ts) continues a `length` stop twice before failing the
-    # turn — exactly the "continues, twice" condition the fork gates on, so the
-    # chain is safe. Without this, `max` thinks only as much as fits one
-    # response. No compatibility/reasoningField needed: v2.4.4's openai-chat
-    # protocol records the `reasoning_content` field it sees in the stream and
-    # replays assistant reasoning into the same field automatically (the
-    # SERVE.md `interleaved` snippet was for ≤1.19.6 configs). MOE_THINK_ROOM_ERROR
-    # stays at its default 1 on purpose (see presets.nix): the near-room-edge
-    # EXCEED_CONTEXT_SIZE error is what makes OpenCode compact in place; the
-    # SERVE.md suggestion to zero it predates the fork's 2026-11-28 margin
-    # refinement and would suppress that path.
+
+    # bullshit compat i think
     env = {
       MOE_THINK_CHAIN_OPENAI = "1";
       MOE_COMPACT_THINKING = "1";

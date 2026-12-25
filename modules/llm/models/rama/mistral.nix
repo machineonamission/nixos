@@ -85,50 +85,26 @@
         "--image-max-tokens 2048"
       ];
       env = {
-        # Why LEVEL=2 + RING (measured 2026-12-23 at LEVEL=1, cold): prefill
-        # 15.1 t/s then 4.9 t/s — this box's 31 GiB RAM can never hold the
-        # ~49 GiB of experts, so prefill is permanent NVMe streaming and the
-        # 64-slot pool just thrashes it; clients timed out mid-prefill and
-        # llama-swap SIGKILLed the stuck batch (looked like a hang, was not
-        # one — see memory/environment notes). Keep the current a419d12
-        # defaults: with .rama + LEVEL=2 + RING=1, serve.sh enables direct
-        # stores, MOE_KV_LEND, MOE_DYN_ARENA, MOE_RING_DIRECT, MOE_MIDPASS and
-        # PREDICT. SERVE.md marks the newest CUDA paths as untested; use its
-        # troubleshooting switches if needed rather than treating LEVEL=1 as
-        # an old-behavior fallback (it also enables KV lending and buffers).
-        # With .rama, RING starts at 1792 new tokens and uses RING_UB=8192.
-        # Level 2 with .rama also passes -ub 1024 and sets MOE_POOL_DLS_TRANSIT=1.
-        # The presets baseline's 16 GiB MOE_POOL_PIN_MB deliberately overrides
-        # serve.sh's 8192 default: a private, non-reclaimable expert cache is
-        # exactly what survives this box's page-cache roulette.
+        # rama typ eshit
         LEVEL = "2";
         RING = "1";
-
-        # i think this setrting is Not applicable to this model
-
-        # The ring streams each layer's experts; this var splits how much of
-        # that stream reads through the page cache (the first G GiB of
-        # CPU-tier weights; MOE_RING_CACHE_READ=1, resident-or-O_DIRECT
-        # fallback) vs pure O_DIRECT. The fork ships 64 — i.e. cache
-        # everything — which on this box just fills the reclaimable page
-        # cache against the 16 GiB pin, the prompt cache and the checkpoints
-        # (reclaim churn, no speed win: NVMe is the floor). 22 is the value
-        # that survived the 14/22/26 scan on the Flash-Next spec (26
-        # "risks RAM pressure on 31 GB", 14 no worse); same box, same reason.
-        #
-        MOE_PREFILL_RING_CACHE_GB = 22; # TODO: 22 if headless, like less than that for igpu/other modes yeesh it slams da swap
+        
+        MOE_PREFILL_RING_CACHE_GB = 22; # TODO: what the fuck does this param do i dont understand it
+        
         DYN_FIT_MB = 256;
         THREADS = 16;
 
         PREDICT = "1";
         MOE_DYN_PRED = "1";
         MOE_DYN_PRED_POOL = "1";
-
-        MOE_POOL_PIN_MB = 16 * 1024;
-
-        CRAM_MB = 4 * 1024;
-        CTX_CKPT = 3;
+        
+        # CRAM_MB = 4 * 1024;
+        # CTX_CKPT = 3;
+        # not sure if these fix things or not lolsies
+        MOE_THINK_CHAIN_OPENAI = 1;
         MOE_COMPACT_THINKING = "1";
+
+        
       };
       ctx = 262144;
       maxOutput = 65536;
@@ -192,15 +168,17 @@
         "mistral"
         "dflash"
       ];
+      # resolves to [], cause the env var summons dflash into existance
       mtp = null;
-      args = Mistral-5-Nano-Tiered.args ++ [ "--spec-draft-n-max 4" ];
+      # args = Mistral-5-Nano-Tiered.args ++ [ "--spec-draft-n-max 4" ];
       env = Mistral-5-Nano-Tiered.env // {
+        # https://huggingface.co/nxtlvltech/NemoChonk-Nano-95B-A7B-B-Line-DBlaze-V2
         DFLASH_FILE = "/var/lib/llm-models/mistral-5-nano/nemochonk-dblaze2-v2-step4000-q8_0.gguf";
-        DFLASH_N = "1";
-        DYN_FIT_MB = "2048";
-        PREDICT = "1";
-        MOE_DYN_PRED = "1";
-        MOE_DYN_PRED_POOL = "1";
+        DFLASH_N = 15; # taken from repo?
+        # DYN_FIT_MB = "2048";
+        # PREDICT = "1";
+        # MOE_DYN_PRED = "1";
+        # MOE_DYN_PRED_POOL = "1";
       };
     };
   };
