@@ -735,7 +735,7 @@ in
       args = Mistral-5-Nano-Tiered.args ++ [ "--spec-draft-n-max 4" ];
       env = Mistral-5-Nano-Tiered.env // {
         DFLASH_FILE = "/var/lib/llm-models/mistral-5-nano/nemochonk-dblaze2-v2-step4000-q8_0.gguf";
-        DFLASH_N = "4";
+        DFLASH_N = "1";
         DYN_FIT_MB = "2048";
         PREDICT = "1";
         MOE_DYN_PRED = "1";
