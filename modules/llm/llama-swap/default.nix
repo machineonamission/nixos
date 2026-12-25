@@ -317,6 +317,12 @@ in
     # If meldesktop.llm.slotStore points at a separate disk (the spare SSD),
     # wait for its mount unit instead of failing on the missing directory.
     RequiresMountsFor = [ config.meldesktop.llm.slotStore ];
+    # Upstream hardens the unit with ProtectSystem=strict + only
+    # CacheDirectory=llama-swap writable, so anything outside
+    # /var/cache/llama-swap is EROFS inside the sandbox — a slotStore on
+    # another disk must be added here or llama.cpp's slot saves fail with
+    # "Read-only file system" even though the mount is rw on the host.
+    ReadWritePaths = [ config.meldesktop.llm.slotStore ];
   };
 
   # Drop-in place for local model files (models.nix `files` paths). Owned by
