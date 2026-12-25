@@ -720,6 +720,10 @@ in
     # absolute because serve.sh checks it before its own model-dir setup.
     # GGUF source: nxtlvltech/NemoChonk-Nano-95B-A7B-B-Line-DBlaze-V2,
     # gguf-v2-step4000/nemochonk-dblaze2-v2-step4000-q8_0.gguf; SHA256SUMS verified.
+    # The inherited -ub 1024 gives the draft a 480 MiB layer-input buffer;
+    # together with its weights and KV that left too little room for the
+    # allocator's 256 MiB CUDA pool pre-grow. Reserve 2 GiB for the draft.
+    # Enable full predicted admissions/uploads as well as pool prefetch.
     "Mistral-5-Nano-Tiered-DFlash" = Mistral-5-Nano-Tiered // {
       name = "RAMA Mistral 5 Nano (NemoChonk 95B tiered, DFlash 2)";
       quant = "UD-Q4_K_XL + DFlash2 Q8_0";
@@ -732,6 +736,10 @@ in
       env = Mistral-5-Nano-Tiered.env // {
         DFLASH_FILE = "/var/lib/llm-models/mistral-5-nano/nemochonk-dblaze2-v2-step4000-q8_0.gguf";
         DFLASH_N = "4";
+        DYN_FIT_MB = "2048";
+        PREDICT = "1";
+        MOE_DYN_PRED = "1";
+        MOE_DYN_PRED_POOL = "1";
       };
     };
 
