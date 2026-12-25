@@ -36,14 +36,71 @@ let
         ];
     });
 
+  # nixpkgs' llama-cpp vulkan build is broken as of 1.2.0 (NixOS/nixpkgs#607336):
+  # the Vulkan backend now builds shaderc itself via CMake FetchContent, which
+  # dies in the networkless sandbox. Upstream fix is NixOS/nixpkgs PR #605331 —
+  # ported here verbatim until nixpkgs ships it (then delete this + the
+  # overrideAttrs below and `nix flake update nixpkgs-unstable`).
+  # The four revs are the pins in llama.cpp's ggml/src/ggml-vulkan/cmake/
+  # shaderc/sources.json: re-check them against that file whenever llama-cpp
+  # in nixpkgs bumps, or the configure step fails with a version error.
+  shadercDeps =
+    let
+      inherit (pkgs-llama) fetchFromGitHub runCommand;
+    in
+    runCommand "llama-cpp-shaderc-deps" { } ''
+      mkdir -p $out/third_party
+      cp -r ${
+        fetchFromGitHub {
+          owner = "google";
+          repo = "shaderc";
+          rev = "b64fd42c4a2a9d501c47aca5d3571f7673a5e9cc";
+          hash = "sha256-T9+bpLgBQc3XmyMKL3l2Us6ZJ2d7LZJL/FpSCgA3OfE=";
+        }
+      }/* $out/
+      chmod -R +w $out
+      ln -s ${
+        fetchFromGitHub {
+          owner = "KhronosGroup";
+          repo = "glslang";
+          rev = "e1b562a8bed273a02f30b59b66a5d499793cede5";
+          hash = "sha256-Dg51nelPWj19Ug1Eo2NFerDoSxEB0mo8VWsRWkNgcn8=";
+        }
+      } $out/third_party/glslang
+      ln -s ${
+        fetchFromGitHub {
+          owner = "KhronosGroup";
+          repo = "SPIRV-Tools";
+          rev = "ef96ed763b43b59b33b31b362f09a02b729fa1c9";
+          hash = "sha256-EYMtZe3gcskWKgJ1VTS89poc/RyuzmcnJiOys5qfrwU=";
+        }
+      } $out/third_party/spirv-tools
+      ln -s ${
+        fetchFromGitHub {
+          owner = "KhronosGroup";
+          repo = "SPIRV-Headers";
+          rev = "04fd3caa1e8267e4d95c806cad901181728e1006";
+          hash = "sha256-RFOwYoGsiGKwUWQqhq2cruLM5oZZPALShn2cR7aUwGw=";
+        }
+      } $out/third_party/spirv-headers
+    '';
+
   # One binary that sees BOTH devices:
   #   CUDA0   -> RTX 5070 Ti (weights of the main coders)
   #   Vulkan0 -> Intel iGPU  (title models when the iGPU is idle — per mode,
   #              see titleDevice — + separate MTP draft heads)
-  llama-cpp = pkgs-llama.llama-cpp.override {
-    vulkanSupport = true;
-    cudaSupport = true;
-  };
+  llama-cpp =
+    (pkgs-llama.llama-cpp.override {
+      vulkanSupport = true;
+      cudaSupport = true;
+    }).overrideAttrs
+      (
+        finalAttrs: previousAttrs: {
+          cmakeFlags = previousAttrs.cmakeFlags ++ [
+            (pkgs-llama.lib.cmakeFeature "GGML_VULKAN_SHADERC_SOURCE_DIR" "${shadercDeps}")
+          ];
+        }
+      );
 
   # The fork is CUDA-only (its trellis quants, fusions and KV lending are CUDA
   # kernels; Vulkan is untested there). libllama calls into the CPU backend
