@@ -54,6 +54,14 @@ in
     '';
   };
 
+  options.m2.opencode.serve.llmClawDebug = lib.mkEnableOption ''
+    llama-claw request digests: sets LLAMA_CLAW_DEBUG on the opencode serve
+    unit so the plugin appends per-request digests (tools, effort, kinds)
+    and setup logs to ~/.local/state/opencode/llama-claw-debug.log. Used to
+    diff compaction requests against normal turns (cache-break hunting);
+    leave off normally — the log grows one line per model request
+  '';
+
   config = {
     home-manager.users.melody.systemd.user.services.opencode = {
       Unit.Description = "opencode server";
@@ -66,7 +74,12 @@ in
         # (CPU-only, never touches llama-swap/VRAM): a prebuilt glibc .so that dlopens
         # libstdc++.so.6, which NixOS has nowhere the default loader looks. Plugins run
         # in this process, so the unit's env is what they load libraries with.
-        Environment = [ "LD_LIBRARY_PATH=${pkgs.stdenv.cc.cc.lib}/lib" ];
+        Environment = [
+          "LD_LIBRARY_PATH=${pkgs.stdenv.cc.cc.lib}/lib"
+        ]
+        ++ lib.optionals cfg.llmClawDebug [
+          "LLAMA_CLAW_DEBUG=%h/.local/state/opencode/llama-claw-debug.log"
+        ];
       };
       Install.WantedBy = [ "default.target" ];
     };
