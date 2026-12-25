@@ -121,6 +121,8 @@ in
     #              (128 MiB). Nothing else competes here, so models stay warm
     #              up to 90 min.
     meldesktop.llm = {
+      # /mnt/scratch is a spare ~900gb ssd. hoping to take load off main ssd 
+      slotStore = "/mnt/scratch/lpcache";
       fitTarget =
         {
           normal = 1536;

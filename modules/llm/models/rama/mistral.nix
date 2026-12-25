@@ -170,15 +170,14 @@
         "dflash"
       ];
       # resolves to [], cause the env var summons dflash into existance
-      mtp = null;
       # args = Mistral-5-Nano-Tiered.args ++ [ "--spec-draft-n-max 4" ];
       env = Mistral-5-Nano-Tiered.env // {
         # https://huggingface.co/nxtlvltech/NemoChonk-Nano-95B-A7B-B-Line-DBlaze-V2
         DFLASH_FILE = "/var/lib/llm-models/mistral-5-nano/nemochonk-dblaze2-v2-step4000-q8_0.gguf";
         MTP_N = 0;
-        DFLASH_N = 15; # taken from repo?
+        DFLASH_N = 4; # 4 is serve.sh default, upstream uses 15???
         # draft model is ~700 MiB, and it doesnt seem to fit propah
-        DYN_FIT_MB = 1024;
+        DYN_FIT_MB = 1024+512;
         # PREDICT = "1";
         # MOE_DYN_PRED = "1";
         # MOE_DYN_PRED_POOL = "1";
