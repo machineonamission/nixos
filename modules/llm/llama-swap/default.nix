@@ -29,12 +29,23 @@ let
     inherit lib pkgs-llama;
     strata-src = inputs.strata;
   };
+  # llama-proxy-cache: built once here, used by helpers.nix (kvEntry wrappers)
+  # and shipped in systemPackages for poking at the running proxies.
+  lpcache = import ../llama-proxy-cache/package.nix {
+    inherit pkgs;
+    src = inputs.llama-proxy-cache;
+  };
   llama = import ./helpers.nix {
-    inherit lib pkgs-llama strata-pkgs;
+    inherit
+      lib
+      pkgs-llama
+      strata-pkgs
+      lpcache
+      ;
     inherit (catalog) compactionHeadroomPct;
     # llama-cpp-src = inputs.llama-cpp;
     rama-src = inputs.rama;
-    inherit (config.meldesktop.llm) fitTarget titleDevice; # per-mode --fit headroom / title device
+    inherit (config.meldesktop.llm) fitTarget titleDevice slotStore; # per-mode --fit headroom / title device / shared KV slot dir
   };
   cfg = config.services.llama-swap;
 
@@ -99,6 +110,65 @@ let
       // lib.optionalAttrs (s.device == "cuda") { capacities.vram = s.vramMiB; }
     else
       { };
+
+  # ---- llama-proxy-cache ("kvcache") variants -------------------------------
+  # For every llama.cpp model: an `X-kv` twin (unlisted) whose cmd runs
+  # lpcache in front of the real server (helpers.nix kvEntry). Selector twins
+  # get `-kv` targets, because a profile pin rewrites only the ID the client
+  # asks for — never what a selector resolves its targets to (llama-swap
+  # internal/server/selector.go), so the selectors need their own variant.
+  # Strata models are skipped: no slot save/restore API to proxy (helpers.nix).
+  # The `kvcache` profile below pins every raw ID to its twin; switch it on in
+  # the web UI (Profiles) or `curl -X PUT localhost:9930/api/profiles/active
+  # -d '{"name":"kvcache"}'` — `{"name":null}` switches back. Pins apply before
+  # aliases/routing, so OpenCode, HA and the web UI keep using the IDs they
+  # already know; /v1/models is unchanged (the twins are unlisted), so
+  # llama-claw re-registers nothing when the toggle flips.
+  kvKinds = [
+    "coder"
+    "tiered"
+    "audio"
+    "voice"
+    "title"
+  ];
+  kvModelsRaw = lib.filterAttrs (_: s: lib.elem s.kind kvKinds) catalog.models;
+  kvModels = lib.mapAttrs' (
+    id: s:
+    lib.nameValuePair "${id}-kv" (
+      llama.kvEntry id s ((llama.entry (s // { inherit id; })) // routing s)
+    )
+  ) kvModelsRaw;
+
+  kvSelectorOf =
+    id: p:
+    let
+      targets = map (t: "${t}-kv") (
+        lib.filter (t: lib.elem catalog.models.${t}.kind kvKinds) (selectorTargets p.targets)
+      );
+    in
+    lib.optionalAttrs (targets != [ ]) {
+      "${id}-kv" = {
+        inherit (p)
+          strategy
+          name
+          description
+          ;
+        inherit targets;
+        unlisted = true;
+        metadata = llama.metaFor p.spec;
+      }
+      // lib.optionalAttrs (p ? settings) { inherit (p) settings; };
+    };
+  kvSelectors = lib.mergeAttrsList (lib.mapAttrsToList kvSelectorOf catalog.profiles);
+
+  kvPins =
+    lib.mapAttrs' (id: _: lib.nameValuePair id "${id}-kv") kvModelsRaw
+    # iterate the RAW selector ids (kvSelectors' keys are already suffixed —
+    # iterating those produced the nonexistent "S-kv-kv" pins llama-swap
+    # rejects at -validate); only selectors that got a variant are pinned
+    // lib.mapAttrs' (id: _: lib.nameValuePair id "${id}-kv") (
+      lib.filterAttrs (id: _: kvSelectors ? "${id}-kv") catalog.profiles
+    );
 in
 {
   # The same CUDA+Vulkan build llama-swap runs (llama-server, llama-cli, ...),
@@ -111,6 +181,7 @@ in
     llama.llama-cpp-rama
     strata-pkgs.cli # `strata` on PATH = the terminal CLI (the engine is execed by store path)
     cfg.package
+    lpcache # `lpcache` on PATH: the KV proxy the -kv variants run (handy for manual debugging against a running server)
   ]
   ++ lib.mapAttrsToList llama.tieredServe (lib.filterAttrs (_: s: s.kind == "tiered") catalog.models)
   ++ lib.mapAttrsToList strata-pkgs.serve (lib.filterAttrs (_: s: s.kind == "strata") catalog.models);
@@ -131,25 +202,39 @@ in
       # polls — plus the UI's install-prompt assets. Everything else 401s.
       apiKeys = [ "\${env.LLAMA_SWAP_KEY}" ];
 
-      models = lib.mapAttrs (id: s: llama.entry (s // { inherit id; }) // routing s) catalog.models;
-      selectors = lib.mapAttrs (
-        _: p:
-        {
-          inherit (p)
-            strategy
-            name
-            description
-            ;
-          targets = selectorTargets p.targets;
-          # Same discovery metadata the models get (helpers.nix metaFor), from
-          # the profile's virtual spec. llama-swap renders no capabilities for
-          # selectors, so meta.llamaswap.max_input_tokens is what gives them a
-          # context window in /v1/models (llama-claw's fallback chain), and
-          # reasoning/efforts reach clients that list them.
-          metadata = llama.metaFor p.spec;
-        }
-        // lib.optionalAttrs (p ? settings) { inherit (p) settings; }
-      ) catalog.profiles;
+      models =
+        (lib.mapAttrs (id: s: llama.entry (s // { inherit id; }) // routing s) catalog.models) // kvModels;
+      selectors =
+        (lib.mapAttrs (
+          _: p:
+          {
+            inherit (p)
+              strategy
+              name
+              description
+              ;
+            targets = selectorTargets p.targets;
+            # Same discovery metadata the models get (helpers.nix metaFor), from
+            # the profile's virtual spec. llama-swap renders no capabilities for
+            # selectors, so meta.llamaswap.max_input_tokens is what gives them a
+            # context window in /v1/models (llama-claw's fallback chain), and
+            # reasoning/efforts reach clients that list them.
+            metadata = llama.metaFor p.spec;
+          }
+          // lib.optionalAttrs (p ? settings) { inherit (p) settings; }
+        ) catalog.profiles)
+        // kvSelectors;
+
+      # The on/off switch. Inactive (default) = every id runs its raw server;
+      # active = each id is rewritten to its `-kv` twin before routing, so
+      # llama-proxy-cache sits in front of whatever model you ask for, sharing
+      # meldesktop.llm.slotStore. Survives config reloads? No — llama-swap
+      # starts with no profile selected; the toggle is runtime, per boot.
+      profiles.kvcache = {
+        description = "Run every model/selector behind llama-proxy-cache (KV slot save/restore in ${config.meldesktop.llm.slotStore})";
+        pins = kvPins;
+      };
+
       healthCheckTimeout = 500; # seconds; big models load slowly
 
       # Per-mode idle unload (modes/specialisations.nix): every model without its
@@ -225,22 +310,47 @@ in
     # is free) or 4 KB anonymous pages (slow SSD streaming) — engine log lines
     # "cannot pin ... MiB". Infinity is the documented setup for it.
     LimitMEMLOCK = "infinity";
+    # If meldesktop.llm.slotStore points at a separate disk (the spare SSD),
+    # wait for its mount unit instead of failing on the missing directory.
+    RequiresMountsFor = [ config.meldesktop.llm.slotStore ];
   };
 
   # Drop-in place for local model files (models.nix `files` paths). Owned by
   # melody so files can be moved in without root; the llama-swap service can't
   # read /home (ProtectHome), but /var/lib is readable.
-  systemd.tmpfiles.rules = [ "d /var/lib/llm-models 0755 melody users -" ];
+  # The KV slot store (meldesktop.llm.slotStore) + lpcache's meta mirror go here
+  # too, owned by the service user: llama.cpp refuses to start with a
+  # nonexistent --slot-save-path, and tmpfiles-setup runs before the service.
+  systemd.tmpfiles.rules = [
+    "d /var/lib/llm-models 0755 melody users -"
+    "d ${config.meldesktop.llm.slotStore} 0755 llama-swap llama-swap -"
+    "d ${config.meldesktop.llm.slotStore}/meta 0755 llama-swap llama-swap -"
+  ];
 
   # Strata tokenizers: extracted at BOOT, not build time — the pack/GGUF files
   # are machine data the nix sandbox can't see, and a 100 GB GGUF doesn't
   # belong in the store anyway. CPU-only, idempotent (self-skip + the unit
   # condition), runs before llama-swap so the serve scripts find the tokenizer.
   # First boot extracts (~6 min, llama-swap waits); later boots skip.
-  # (Wrapped in an inline imports module: a whole-attrset `systemd.services =`
-  # assignment clashes with the `systemd.services.llama-swap...` path
-  # assignments above when they share one module file.)
+  # (Wrapped in inline imports modules: a whole-attrset `systemd.services =`
+  # assignment — or an `options` attribute — clashes with the path assignments
+  # above when they share one module file. The `options` one would also force
+  # every config key of this module under a `config` wrapper.)
   imports = [
+    # The ONE place llama.cpp slot KV saves live, shared by every model served
+    # through a `-kv` variant (llama-proxy-cache saves/restores slot KV caches
+    # there; file names are model-prefixed, so nothing collides). Point it at a
+    # spare SSD to keep the churn off the system disk — mount it where you like
+    # (systemd mount unit or bind mount) and set this option; llama-swap.service
+    # gets a RequiresMountsFor on the path, so it waits for the mount instead of
+    # failing on a missing directory.
+    ({
+      options.meldesktop.llm.slotStore = lib.mkOption {
+        type = lib.types.str;
+        default = "/var/cache/llama-swap/kv-slots";
+        description = "Shared directory for llama.cpp slot KV saves used by the llama-swap -kv (llama-proxy-cache) model variants.";
+      };
+    })
     ({
       systemd.services = lib.mapAttrs' (
         id: s:

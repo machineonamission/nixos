@@ -80,6 +80,15 @@
       url = "github:Niko1221/Strata/v0.2.29";
       flake = false;
     };
+    # llama-proxy-cache ("lpcache"): KV-slot-cache-aware proxy in front of one
+    # llama.cpp/rama server. Not a service of its own: llama-swap's `-kv` model
+    # variants exec it in front of the real server (modules/llm/llama-proxy-cache/
+    # package.nix + llama-swap/helpers.nix kvEntry), toggled at runtime by the
+    # llama-swap "kvcache" profile. Bump: retag + the version in package.nix.
+    llama-proxy-cache = {
+      url = "github:kokleong98/llama-proxy-cache/v0.14.0";
+      flake = false;
+    };
   };
 
   outputs =

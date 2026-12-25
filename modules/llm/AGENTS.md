@@ -8,6 +8,15 @@
   - `presets.nix`: shared defaults.
 - `llama-swap/`: turns specs into llama-server flags (`helpers.nix`, which also
   builds llama.cpp from the `llama-cpp` input) and pins llama-swap (`package.nix`).
+- `llama-proxy-cache/`: package for lpcache, the KV-slot-cache proxy. Every
+  llama.cpp model has an unlisted `<id>-kv` twin that runs lpcache in front of
+  the real server (helpers.nix `kvEntry`); the llama-swap `kvcache` profile
+  pins every model+selector ID to its twin (toggle: web UI Profiles, or
+  `curl -X PUT localhost:9930/api/profiles/active -d '{"name":"kvcache"}'`,
+  `{"name":null}` = off; llama-swap always starts with no profile). Slot KV
+  files share ONE dir, `meldesktop.llm.slotStore` (move it to a spare SSD by
+  overriding the option — the unit has RequiresMountsFor on it). Strata has no
+  kv twin (no slot save/restore API).
   - `helpers.nix` `metaFor`: THE single place a spec becomes the `metadata`
     block llama-swap serves under `meta.llamaswap` (reasoning supported/efforts/
     default, input/output limits). Discovery clients (llama-claw,

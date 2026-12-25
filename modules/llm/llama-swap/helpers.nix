@@ -12,6 +12,8 @@
   fitTarget, # meldesktop.llm.fitTarget: the mode's --fit headroom (MiB); a spec's `fitt` overrides
   titleDevice, # meldesktop.llm.titleDevice: "Vulkan0" (iGPU idle) or "cpu" (desktop owns the iGPU: saver/igpu)
   compactionHeadroomPct, # models/default.nix: reply room below ctx when a spec has no inputLimit
+  lpcache, # llama-proxy-cache package (kvEntry: KV slot-cache proxy variant)
+  slotStore, # meldesktop.llm.slotStore: shared dir for llama.cpp slot KV saves
 }:
 let
   # Upstream's own Nix expression from a llama.cpp source tree (it tracks the
@@ -623,6 +625,121 @@ let
       inherit (s) quant;
     };
   };
+
+  # ---- KV slot-cache variant (llama-proxy-cache) ----------------------------
+  # kvEntry: the same model, served behind a llama-proxy-cache (lpcache)
+  # instance. The wrapper script is the llama-swap cmd: it starts the real
+  # server on an inner port, waits for its /health, then runs lpcache on the
+  # port llama-swap assigned, in front of it. lpcache hashes prompt prefixes,
+  # pins conversations to llama.cpp slots and save/restores the slot KV caches
+  # through POST /slots/{id}?action=save|restore, so long prompts sharing a
+  # prefix with one already run skip most of the prefill. KV files live in the
+  # one dir every variant shares (meldesktop.llm.slotStore); lpcache's model-
+  # prefixed file names keep models apart inside it.
+  #
+  # rama compatibility (checked against the fork, not assumed): the fork keeps
+  # the upstream wire API lpcache drives — `--slot-save-path` (arg.cpp:3701) and
+  # the slots endpoint reading id_slot/action from the query and {"filename":
+  # ...} from the JSON body (server-context.cpp handle_slots_save/restore). The
+  # fork appends its own checkpoints after the llama state in the save file,
+  # but the files are opaque blobs to lpcache (it only moves/deletes them), so
+  # that change is harmless. lpcache's slot pin duplicates slot_id/id_slot into
+  # the body root, `options` and the query string; llama.cpp ignores unknown
+  # fields there.
+  #
+  # Not wrapped: strata — its Python server is OpenAI-shaped only, no slot
+  # save/restore API, so there is no KV for lpcache to manage.
+  #
+  # The toggle: llama-swap v286 profiles. default.nix pins every model and
+  # selector ID to its `-kv` variant; switching the "kvcache" profile on (web
+  # UI, or PUT /api/profiles/active) rewrites requests at the edge, clients
+  # keep asking for the same IDs. The variants are `unlisted`, so /v1/models —
+  # and OpenCode, which builds its list from it — never sees the duplicates.
+  kvInnerOffset = 30000; # llama-swap assigns model ports from startPort (default 5800); inner = port + 30000, never colliding with llama-swap's own range
+  kvSlots =
+    s:
+    if s.kind == "coder" then
+      s.np or 1 # lpcache's N_SLOTS must match the server's -np, else it waits forever for slots that don't exist
+    else
+      1; # audio/voice/title run -np 1; every serve.sh does too
+  kvScript =
+    id: s: innerCmd:
+    pkgs-llama.writeShellScript "kv-wrap-${id}" ''
+      # llama-swap runs this as the model cmd and passes the assigned port as
+      # $1: its ''${PORT} macro is expanded in the cmd STRING, not inside this
+      # file, so the port can only arrive as an argument.
+      set -u
+      port="''${1:?usage: kv-wrap <llama-swap-port>}"
+      inner=$((port + ${toString kvInnerOffset}))
+      export KVC_INNER="$inner"
+
+      ${innerCmd} &
+      inner_pid=$!
+
+      # Wait for the backend (its logs keep streaming to the same pipe, so
+      # llama-swap still shows load progress; the health endpoint just isn't
+      # bound yet). Exit if the load itself dies so llama-swap can fail fast.
+      until ${pkgs-llama.curl}/bin/curl -fsS --max-time 2 "http://127.0.0.1:''${inner}/health" >/dev/null 2>&1; do
+        kill -0 "$inner_pid" 2>/dev/null || { echo "kv-wrap: backend exited before becoming healthy" >&2; exit 1; }
+        sleep 1
+      done
+
+      PORT="$port" \
+      LLAMA_URL="http://127.0.0.1:''${inner}" \
+      N_SLOTS=${toString (kvSlots s)} \
+      SLOT_SAVE_PATH=${lib.escapeShellArg slotStore} \
+      META_DIR=${lib.escapeShellArg (slotStore + "/meta")} \
+      MODEL_ID=${lib.escapeShellArg id} \
+      LOG_LEVEL="''${LPCACHE_LOG_LEVEL:-INFO}" \
+        ${lpcache}/bin/lpcache &
+      kv_pid=$!
+
+      # If either half dies, tear the whole thing down and let llama-swap
+      # unload: a lpcache surviving its dead backend would keep answering
+      # /v1/models (llama-swap's checkEndpoint) while serving nothing, and
+      # the dead server would hold its VRAM claim.
+      wait -n "$inner_pid" "$kv_pid"
+      kill "$inner_pid" "$kv_pid" 2>/dev/null || true
+      exit 1
+    '';
+  kvEntry =
+    id: s: base:
+    # The kind builders bake the llama-swap port macro (`--port ${PORT}`, a
+    # literal ${PORT} in the cmd string) into the cmd. For the variant that
+    # token becomes the wrapper's inner-port variable instead; lpcache takes
+    # the macro itself, as $1.
+    # `--slot-save-path` is what enables llama.cpp's slot save/restore
+    # endpoints at all; `-a` pins the advertised model id to the llama-swap
+    # id so lpcache's model-prefixed KV file names are unique per model in
+    # the shared store.
+    let
+      innerCmd = builtins.replaceStrings [ "--port \${PORT}" ] [ "--port \${KVC_INNER}" ] base.cmd;
+    in
+    # everything the kind builder produced (capabilities, env, ttl,
+    # capacities, ...) rides along untouched; these four attrs change.
+    builtins.removeAttrs base [
+      "cmd"
+      "name"
+      "checkEndpoint"
+      "metadata"
+    ]
+    // {
+      cmd = "${
+        kvScript id s (
+          innerCmd + " --slot-save-path ${lib.escapeShellArg slotStore} -a ${lib.escapeShellArg id}"
+        )
+      } \${PORT}";
+      name = "${base.name} (KV)";
+      # lpcache has no /health; the wrapper only binds this port once the
+      # backend is healthy, so a 2xx /v1/models here means the pair is ready.
+      checkEndpoint = "/v1/models";
+      # requestable (by the profile pins) but kept out of /v1/models: the raw
+      # id is the name clients keep using.
+      unlisted = true;
+      metadata = (base.metadata or { }) // {
+        kv_proxy = true;
+      };
+    };
 in
 {
   inherit
@@ -630,6 +747,7 @@ in
     llama-cpp-rama
     tieredServe
     metaFor
+    kvEntry
     ;
   entry =
     s:

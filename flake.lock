@@ -56,6 +56,23 @@
         "type": "github"
       }
     },
+    "llama-proxy-cache": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796737699,
+        "narHash": "sha256-029mohndn9cE8pFROXa+6F9mjKIUpnxas9eefO/gwAg=",
+        "owner": "kokleong98",
+        "repo": "llama-proxy-cache",
+        "rev": "856d140a2964964c52e8c8764d4b84112b5f5980",
+        "type": "github"
+      },
+      "original": {
+        "owner": "kokleong98",
+        "ref": "v0.14.0",
+        "repo": "llama-proxy-cache",
+        "type": "github"
+      }
+    },
     "nixos-flatpak": {
       "locked": {
         "lastModified": 1790428548,
@@ -181,6 +198,7 @@
       "inputs": {
         "agenix": "agenix",
         "home-manager": "home-manager",
+        "llama-proxy-cache": "llama-proxy-cache",
         "nixos-flatpak": "nixos-flatpak",
         "nixos-wsl": "nixos-wsl",
         "nixpkgs": [
