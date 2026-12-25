@@ -153,20 +153,11 @@ in
   compaction = {
     auto = true;
     buffer = 0;
-  }
-  # >= 2.4 writes a background summary from 60k tokens BELOW that point (PRECOMPUTE_LEAD
-  # in core/src/session/compaction.ts): a second full-prompt request on the fork's single
-  # slot (-np 1), right where DCP should be compressing. Off.
-  // lib.optionalAttrs (!lib.versionOlder version "2.4") {
     background = false;
   };
 
   experimental = {
     portable_shell_scanner = true;
-  }
-  # < 2.4 only (2.4 dropped the flag for compaction.background, set above)
-  // lib.optionalAttrs (lib.versionOlder version "2.4") {
-    background_compaction = false;
   };
 
   mcp.servers = {
