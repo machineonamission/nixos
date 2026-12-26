@@ -176,6 +176,59 @@
       };
     };
 
+    # ---- GSQ-RCO IQ3_S variant (ISTA-DASLab) ---------------------------------
+    # The community non-uniform quant: RCO assigns one of the standard ggml
+    # types to every one of the 273 big tensors under a 3.25 bpw budget
+    # (experts land on IQ3_XXS/IQ3_S/IQ2_S per sensitivity, dense Q8_0, output
+    # Q4_K, embeddings BF16 -> RAM); GSQ learned the scalar grids. Same nemochonk
+    # arch, so serve.sh is reused untouched; the pool file is the point (SERVE.md
+    # "Pool file": smaller quants work as pool files, and this file carries no
+    # MTP head, so rama.py packs it directly).
+    # WHY a second quant at all: the 33.4 GiB routed-expert set vs the Q4's
+    # 44.6 GiB - the only Nemochonk file whose stream size matches this box's
+    # usable page cache (32 GiB RAM - 8 GiB pinned pool - server/desktop), so
+    # far more of the hot set survives between decode passes (O_DIRECT misses
+    # and ring re-reads go down). The trade is real: IQ3_S is a LOSSY
+    # requantization of the native MXFP4 experts, unlike UD-Q4_K_XL whose
+    # experts are bit-exact (unsloth KLD 0.0016 vs ISTA's own benchmark bars,
+    # which still put IQ3_S close to the full model on AIME25/LCB/Terminal-Bench).
+    # GGUF: ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF, single
+    # shard, 39,965,122,144 B, sha256 39f1a2f2c07d827973a198e65a7ede995d5e137cf
+    # 6562e0012c11c0c21276409 (matches the pin in Strata's nemochonk_family.py;
+    # both verified 2026-12-26). Packed 2026-12-26 with rama.py write + verify.
+    # The MTP sidecar is the same Q8_0 block as the base profile's (MTP is the
+    # model's own head, independent of the main file's quant), and its existing
+    # .pool.gguf joins the same runtime pool. The -rco-allocation.txt ships with
+    # the repo for reference.
+    # serve.sh's MODEL search hits "NemoChonk-Nano-95B-A7B-Preview.rama" first:
+    # this derivation's share dir symlinks the GSQ header under exactly that
+    # name, and the loader finds its vocab/dense/moe parts by sha256 scan of the
+    # header's directory (llama-rama.cpp) - so the GSQ data files keep their own
+    # names and nothing collides with the base profile's pack, which lives in a
+    # different derivation's share dir.
+    "Mistral-5-Nano-Tiered-GSQ" = Mistral-5-Nano-Tiered // {
+      name = "RAMA Mistral 5 Nano (NemoChonk 95B tiered, GSQ-RCO IQ3_S)";
+      quant = "GSQ-RCO-IQ3_S (ISTA-DASLab, per-tensor 3.25 bpw mix)";
+      tags = [
+        "mistral"
+        "gsq"
+      ];
+      files = {
+        "Mistral-5-Nano/NemoChonk-Nano-95B-A7B-Preview.rama" =
+          "/var/lib/llm-models/mistral-5-nano/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_S.rama";
+        "Mistral-5-Nano/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_S.vocab.rama" =
+          "/var/lib/llm-models/mistral-5-nano/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_S.vocab.rama";
+        "Mistral-5-Nano/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_S.dense.rama" =
+          "/var/lib/llm-models/mistral-5-nano/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_S.dense.rama";
+        "Mistral-5-Nano/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_S.moe.rama" =
+          "/var/lib/llm-models/mistral-5-nano/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_S.moe.rama";
+        "Mistral-5-Nano/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.pool.gguf" =
+          "/var/lib/llm-models/mistral-5-nano/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.pool.gguf";
+        "Mistral-5-Nano/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf" =
+          "/var/lib/llm-models/mistral-5-nano/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf";
+      };
+    };
+
     # Optional DFlash2 draft variant, reusing the MTP spec: the DFLASH_FILE
     # env var makes serve.sh switch drafts (and force MTP_N=0). DFLASH_FILE is
     # absolute because serve.sh checks it before its own model-dir setup.
