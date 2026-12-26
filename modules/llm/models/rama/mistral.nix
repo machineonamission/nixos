@@ -73,7 +73,7 @@
     # serve.sh searches .rama, UD-Q4_K_XL, MXFP4_MOE, then smaller GGUFs; the
     # files below wire the provisioned set, with .rama preferred when present.
     "Mistral-5-Nano-Tiered" = tieredModel {
-      name = "RAMA Mistral 5 Nano (NemoChonk 95B tiered)";
+      name = "RAMA NemoChonk (unsloth Q4)";
       quant = "UD-Q4_K_XL (unsloth, MXFP4 experts)";
       tags = [ "mistral" ];
       forkDir = "Mistral-5-Nano";
@@ -207,7 +207,7 @@
     # names and nothing collides with the base profile's pack, which lives in a
     # different derivation's share dir.
     "Mistral-5-Nano-Tiered-GSQ" = Mistral-5-Nano-Tiered // {
-      name = "RAMA Mistral 5 Nano (NemoChonk 95B tiered, GSQ-RCO IQ3_S)";
+      name = "RAMA Nemochonk (GSQ-RCO IQ3_S)";
       quant = "GSQ-RCO-IQ3_S (ISTA-DASLab, per-tensor 3.25 bpw mix)";
       tags = [
         "mistral"
@@ -236,7 +236,7 @@
     # gguf-v2-step4000/nemochonk-dblaze2-v2-step4000-q8_0.gguf; SHA256SUMS verified.
     # Predicted admissions/uploads (MOE_DYN_PRED) are inherited from the base.
     "Mistral-5-Nano-Tiered-DFlash" = Mistral-5-Nano-Tiered // {
-      name = "RAMA Mistral 5 Nano (NemoChonk 95B tiered, DFlash 2)";
+      name = "RAMA NemoChonk (Q4+DFlash2)";
       quant = "UD-Q4_K_XL + DFlash2 Q8_0";
       tags = [
         "mistral"
