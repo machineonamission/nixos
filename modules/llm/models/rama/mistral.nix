@@ -81,7 +81,7 @@
       image = true;
       args = [
         "--mmproj /var/lib/llm-models/mistral-5-nano/mmproj-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf"
-        #"--no-mmproj-offload" # are you sure
+        "--no-mmproj-offload" # are you sure
         "--image-max-tokens 2048"
       ];
       env = {
@@ -95,8 +95,6 @@
         THREADS = 16;
 
         PREDICT = "1";
-        MOE_DYN_PRED = "1";
-        MOE_DYN_PRED_POOL = "1";
         # Upload window = PICK_US per CPU item + POST_US - time since op start
         # (llama-moe-spec.cpp). The 68 us/item default badly underestimates this
         # model: measured ~654 us of CPU read-wait per fused op at ~4.9 items,
@@ -104,14 +102,13 @@
         # was already dead on arrival for 21% of ops ("no window left").
         # ~130 us/item matches the measured cost; watch "late (the CPU computed
         # them)" and "the layer had started" after this before raising further.
-        MOE_DYN_PRED_PICK_US = "130";
 
-        CRAM_MB = 4 * 1024;
-        CTX_CKPT = 3;
+        # CRAM_MB = 4 * 1024;
+        # CTX_CKPT = 3;
         # not sure if these fix things or not lolsies
         MOE_THINK_CHAIN_OPENAI = 1;
         MOE_COMPACT_THINKING = "1";
-        MTP_N = 2;
+        MTP_N = 1;
       };
       ctx = 262144;
       maxOutput = 65536;
