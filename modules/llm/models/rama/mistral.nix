@@ -130,7 +130,7 @@
         MOE_COMPACT_THINKING = "1";
         MTP_N = 1;
       };
-      ctx = 262144;
+      ctx = 196608;
       maxOutput = 65536;
       # no server-side thinking budgets (see above): OpenCode's prompt room is
       # just ctx minus the answer reserve
@@ -181,9 +181,6 @@
     # absolute because serve.sh checks it before its own model-dir setup.
     # GGUF source: nxtlvltech/NemoChonk-Nano-95B-A7B-B-Line-DBlaze-V2,
     # gguf-v2-step4000/nemochonk-dblaze2-v2-step4000-q8_0.gguf; SHA256SUMS verified.
-    # The inherited -ub 1024 gives the draft a 480 MiB layer-input buffer;
-    # together with its weights and KV that left too little room for the
-    # allocator's 256 MiB CUDA pool pre-grow. Reserve 2 GiB for the draft.
     # Predicted admissions/uploads (MOE_DYN_PRED) are inherited from the base.
     "Mistral-5-Nano-Tiered-DFlash" = Mistral-5-Nano-Tiered // {
       name = "RAMA Mistral 5 Nano (NemoChonk 95B tiered, DFlash 2)";
@@ -203,8 +200,18 @@
         # "$DFLASH_N" governs. Set explicitly so an upstream default change
         # can't silently move this profile.
         DFLASH_N = 2;
-        # draft model is ~700 MiB, and it doesnt seem to fit propah
-        # DYN_FIT_MB = 1024 + 512;
+        # The draft loads AFTER the expert arena took everything else, and its
+        # real footprint is ~1.7 GiB, NOT serve.sh's weights+512 estimate:
+        #   719 weights + 60 SWA KV + 480 layer-input device buffer
+        #   (5 extracted layers x n_batch 8192 x 3072 f32; the 8192 is the
+        #   RING_UB batch, so RING=1 makes the draft expensive)
+        #   + ~25 compute/graph + 256 CUDA pool pre-grow + slack.
+        # At margin 1024 it dies after loading: the 480 MiB feature buffer
+        # fails (graceful, host copies) but the pool re-grow then hits
+        # cuMemCreate OOM and aborts (2026-12-26 log). The margin is carved
+        # out of the arena at load and never reclaimed, so don't overshoot
+        # either: 2048 idles ~120 expert slots (400 MiB) wasted.
+        DYN_FIT_MB = 1792;
         # PREDICT = "1";
         # MOE_DYN_PRED = "1";
         # MOE_DYN_PRED_POOL = "1";
