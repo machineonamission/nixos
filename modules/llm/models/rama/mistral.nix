@@ -72,6 +72,29 @@
     # lmstudio-community's MXFP4_MOE pair works with in-file MTP (no sidecar).
     # serve.sh searches .rama, UD-Q4_K_XL, MXFP4_MOE, then smaller GGUFs; the
     # files below wire the provisioned set, with .rama preferred when present.
+     
+    mistralenv = {
+      # testing without these, can add later as env
+      predict = {
+        PREDICT = "1";
+        # Free slots kept per predicted layer (llama-moe-dyn.cpp; serve.sh
+        # leaves it unset = 0 = no predicted uploads, the pass only does pool
+        # prefetch). The 2026-12-25 exit log: "no free slot 11.45/call" >
+        # "past the window 4.97/call" - with 1 slot held per layer the slots,
+        # not the window, capped uploads. 2 holds ~92 MiB of the arena back
+        # across the 28 MoE layers.
+        MOE_DYN_PRED = "2";
+        # Upload window = PICK_US per CPU item + POST_US - time since op start
+        # (llama-moe-spec.cpp). The 68 us/item default badly underestimates this
+        # model: measured ~654 us of CPU read-wait per fused op at ~4.9 items,
+        # and ids land ~279 us after op start, so with the default the window
+        # was already dead on arrival for 21% of ops ("no window left").
+        # ~130 us/item matches the measured cost; watch "late (the CPU computed
+        # them)" and "the layer had started" after this before raising further.
+        MOE_DYN_PRED_PICK_US = "130";
+      };
+    } ;
+    
     "Mistral-5-Nano-Tiered" = tieredModel {
       name = "RAMA NemoChonk (unsloth Q4)";
       quant = "UD-Q4_K_XL (unsloth, MXFP4 experts)";
@@ -105,24 +128,7 @@
 
         # DYN_FIT_MB = 256;
         THREADS = 16;
-
-        PREDICT = "1";
-        # Free slots kept per predicted layer (llama-moe-dyn.cpp; serve.sh
-        # leaves it unset = 0 = no predicted uploads, the pass only does pool
-        # prefetch). The 2026-12-25 exit log: "no free slot 11.45/call" >
-        # "past the window 4.97/call" - with 1 slot held per layer the slots,
-        # not the window, capped uploads. 2 holds ~92 MiB of the arena back
-        # across the 28 MoE layers.
-        MOE_DYN_PRED = "2";
-        # Upload window = PICK_US per CPU item + POST_US - time since op start
-        # (llama-moe-spec.cpp). The 68 us/item default badly underestimates this
-        # model: measured ~654 us of CPU read-wait per fused op at ~4.9 items,
-        # and ids land ~279 us after op start, so with the default the window
-        # was already dead on arrival for 21% of ops ("no window left").
-        # ~130 us/item matches the measured cost; watch "late (the CPU computed
-        # them)" and "the layer had started" after this before raising further.
-        MOE_DYN_PRED_PICK_US = "130";
-
+        
         # CRAM_MB = 4 * 1024;
         # CTX_CKPT = 3;
         # not sure if these fix things or not lolsies
