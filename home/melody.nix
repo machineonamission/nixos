@@ -180,8 +180,10 @@
     btop-cuda
     bambu-studio
     freecad
+    ventoy-full-qt
 
   ];
+
 
   programs.home-manager.enable = true;
   programs.direnv.enable = true;

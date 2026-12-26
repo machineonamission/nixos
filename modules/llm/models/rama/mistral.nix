@@ -130,7 +130,7 @@
         MOE_COMPACT_THINKING = "1";
         MTP_N = 1;
       };
-      ctx = 196608;
+      ctx = 262144;
       maxOutput = 65536;
       # no server-side thinking budgets (see above): OpenCode's prompt room is
       # just ctx minus the answer reserve
