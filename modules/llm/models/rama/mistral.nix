@@ -73,7 +73,7 @@
     # serve.sh searches .rama, UD-Q4_K_XL, MXFP4_MOE, then smaller GGUFs; the
     # files below wire the provisioned set, with .rama preferred when present.
      
-    mistralenv = {
+    /*mistralenv = {
       # testing without these, can add later as env
       predict = {
         PREDICT = "1";
@@ -93,7 +93,7 @@
         # them)" and "the layer had started" after this before raising further.
         MOE_DYN_PRED_PICK_US = "130";
       };
-    } ;
+      } ;*/
     
     "Mistral-5-Nano-Tiered" = tieredModel {
       name = "RAMA NemoChonk (unsloth Q4)";
