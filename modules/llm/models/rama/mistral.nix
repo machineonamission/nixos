@@ -111,7 +111,7 @@
         # not sure if these fix things or not lolsies
         MOE_THINK_CHAIN_OPENAI = 1;
         MOE_COMPACT_THINKING = "1";
-        MTP_N = 3;
+        MTP_N = 2;
       };
       ctx = 262144;
       maxOutput = 65536;
