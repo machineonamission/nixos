@@ -39,6 +39,7 @@
 # the nvme partition (the model's own drive) - raised to 40 %, see zramSwap below.
 { ... }:
 {
+  # i disabled this shut up -mel
   zramSwap = {
     enable = false;
     # algorithm = "zstd";
@@ -47,11 +48,11 @@
   };
 
   boot.kernel.sysctl = {
-    "vm.swappiness" = 100; # the fork's recommendation (150 swapped too eagerly)
-    "vm.page-cluster" = 0;
-    "vm.min_free_kbytes" = 1048576; # 1 GiB always free: room for high-order kernel allocations
-    "vm.compaction_proactiveness" = 50; # default 20: defragment in the background, not at allocation time
-    "vm.watermark_boost_factor" = 0; # the boost raised `min` by 1.25 GB right when RAM was fragmented
+    "vm.swappiness" = 60; # the fork's recommendation (150 swapped too eagerly)
+    # "vm.page-cluster" = 0;
+    # "vm.min_free_kbytes" = 1048576; # 1 GiB always free: room for high-order kernel allocations
+    # "vm.compaction_proactiveness" = 50; # default 20: defragment in the background, not at allocation time
+    # "vm.watermark_boost_factor" = 0; # the boost raised `min` by 1.25 GB right when RAM was fragmented
     # vm.watermark_scale_factor: kernel default (10); 125 kept ~400 MB more in reserve for nothing
   };
 
