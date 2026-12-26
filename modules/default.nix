@@ -55,6 +55,8 @@
     ./programs/penguin-burner # (desktop) NVIDIA undervolt GUI + root daemon unit (package.nix)
     ./programs/affinity.nix # (desktop) Affinity by Canva under Wine (a wine-apps app)
 
+    ./programs/arctis-sound-manager.nix
+
     # running non-Nix software
     ./compat/portable.nix # nix-ld library set + run-portable wrapper
     ./compat/appimage.nix # appimage binfmt, appimage-run, bubblewrap

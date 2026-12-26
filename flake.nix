@@ -89,6 +89,11 @@
       url = "github:kokleong98/llama-proxy-cache/v0.14.0";
       flake = false;
     };
+    
+    arctis-sound-manager = {
+      url = "github:loteran/Arctis-Sound-Manager?dir=nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
