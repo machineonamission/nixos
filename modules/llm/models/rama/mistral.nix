@@ -81,7 +81,7 @@
       image = true;
       args = [
         "--mmproj /var/lib/llm-models/mistral-5-nano/mmproj-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf"
-        "--no-mmproj-offload" # are you sure
+        #"--no-mmproj-offload" # are you sure
         "--image-max-tokens 2048"
       ];
       env = {
@@ -89,9 +89,9 @@
         LEVEL = "2";
         RING = "1";
 
-        MOE_PREFILL_RING_CACHE_GB = 22; # TODO: what the fuck does this param do i dont understand it
+        # MOE_PREFILL_RING_CACHE_GB = 22; # TODO: what the fuck does this param do i dont understand it
 
-        # DYN_FIT_MB = 256;
+        DYN_FIT_MB = 256;
         THREADS = 16;
 
         PREDICT = "1";
@@ -106,20 +106,19 @@
         # them)" and "the layer had started" after this before raising further.
         MOE_DYN_PRED_PICK_US = "130";
 
-        # CRAM_MB = 4 * 1024;
-        # CTX_CKPT = 3;
+        CRAM_MB = 4 * 1024;
+        CTX_CKPT = 3;
         # not sure if these fix things or not lolsies
         MOE_THINK_CHAIN_OPENAI = 1;
         MOE_COMPACT_THINKING = "1";
-        MTP_N = 1;
-
+        MTP_N = 3;
       };
       ctx = 262144;
       maxOutput = 65536;
       # no server-side thinking budgets (see above): OpenCode's prompt room is
       # just ctx minus the answer reserve
       effortCaps = { };
-      maxPct = 0;
+      maxPct = null;
       answer = 8192;
       effort = "low";
       efforts = [
@@ -181,7 +180,6 @@
       env = Mistral-5-Nano-Tiered.env // {
         # https://huggingface.co/nxtlvltech/NemoChonk-Nano-95B-A7B-B-Line-DBlaze-V2
         DFLASH_FILE = "/var/lib/llm-models/mistral-5-nano/nemochonk-dblaze2-v2-step4000-q8_0.gguf";
-        MTP_N = 0;
         DFLASH_N = 4; # 4 is serve.sh default, upstream uses 15???
         # draft model is ~700 MiB, and it doesnt seem to fit propah
         DYN_FIT_MB = 1024 + 512;

@@ -292,15 +292,9 @@ let
         tags
         cpus
         cacheRamMiB
+        args
+        env
         ;
-
-        env = env // {
-          MOE_DYN_VK = 3;
-          MOE_POOL_PIN_MB = 8192 * 2;
-        };
-        args = args ++ [
-          "--cache-idle-slots"
-        ];
       # Direct stores into GPU memory (fork SERVE.md §Direct stores): expert-
       # cache slot buffers are CPU-mapped and the uploader stores weights into
       # them directly instead of staging in pinned memory and copying (~105 ->

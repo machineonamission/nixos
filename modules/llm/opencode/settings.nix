@@ -113,10 +113,9 @@ in
 
   compaction = {
     auto = true;
-    buffer = "20%";
-    # i think `true` only makes sense if you have >1 slots, which i dont
-    # i am not 100% sure of this though ill be fr
-    background = true; 
+    buffer = "10%";
+    # tested: this fires additional requests in the background to generate summaries. they do share the cache, but it would work better with multislot/parallel generation. turning off until slots > 1.
+    background = false; 
   };
 
   experimental = {
