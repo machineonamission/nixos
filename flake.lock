@@ -180,11 +180,11 @@
     "rama": {
       "flake": false,
       "locked": {
-        "lastModified": 1798249244,
-        "narHash": "sha256-wDP0bpZ99CY7CuRTDly6yfBKCH/ZoSWufnxG5xHWMNo=",
+        "lastModified": 1798250368,
+        "narHash": "sha256-nwKYuXv+509R5yhIeBiTHZp7ejS1Kx7fzC+efBiet9A=",
         "owner": "ruriww",
         "repo": "llama.cpp",
-        "rev": "730b77584eb346da42c58ae4aad1a4d0d931535e",
+        "rev": "f934367c18de1fc1128297bf62990a8abe8c40f7",
         "type": "github"
       },
       "original": {
