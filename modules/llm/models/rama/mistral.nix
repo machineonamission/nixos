@@ -8,7 +8,10 @@
     # linear-attention hybrid + 8 sparse-attention blocks, MTP head: the fork's
     # second tiered model (fork launch/Mistral-5-Nano/). Local upstream docs:
     # /home/melody/Projects/rama/launch/Mistral-5-Nano/SERVE.md
-    # (deployed source is the rama input pinned in flake.lock, currently a419d12).
+    # (deployed source is the rama input pinned in flake.lock, f934367 since
+    # 2026-12-26: tool-call grammar off by default, DFlash drafts default 2,
+    # mid-batch checkpoints keep the draft context in step - the
+    # "inconsistent sequence positions" failure of the DFlash variant).
     # Only the ~5 GiB dense Q8_0 part needs the card next to the KV + expert slots;
     # the ~45 GiB of MXFP4 experts stream from the NVMe.
     # The fork's launcher ships WITHOUT the moe-opt effort table (no
@@ -17,16 +20,16 @@
     # the server at low via EFFORT and passes reasoning_effort as a
     # chat-template kwarg), so this spec owns the window numbers
     # (checkServeSh only compares what the serve.sh declares). The current
-    # a419d12 launcher is fully self-contained: MTP drafts run inside the main
+    # The launcher is fully self-contained: MTP drafts run inside the main
     # graph (MOE_MTP_GRAPH, the q8_0 file attached as a MOE_MTP_SIDECAR at
     # load; only the MTP_GRAPH=0 fallback loads it separately, and DYN_FIT_MB
     # counts it there), and it ships its own prompt cache (-cram 2048) and
-    # context checkpoints (--ctx-checkpoints 8). presets.nix appends
-    # --spec-draft-n-max 1: same value as serve.sh's MTP_N default here, so
-    # the fork's "specified multiple times" warning is harmless. The DFlash
-    # variant below appends --spec-draft-n-max 4 after that default (and sets
-    # DFLASH_N=4), so the later flag wins; raise MTP_N/DFLASH_N only with a
-    # corresponding later draft-count override.
+    # context checkpoints (--ctx-checkpoints 8). Since the 2026-12-26 bump
+    # (f934367) the launcher also exports MOE_TOOL_GRAMMAR=0 (tool calls
+    # written without a grammar) and defaults DFLASH_N to 2. The tiered
+    # profile appends no draft-count flags: serve.sh's MTP_N/DFLASH_N own the
+    # draft depth (the profile's trailing args are only -c, port, logFlags and
+    # the spec's own `args`).
     # ctx: native 1M (nemochonk.context_length = 1048576 in the GGUF); the
     # fork ships 32768 and tests 65536; presets.nix injects its own -c so the
     # spec owns the window (serve.sh's CTX only governs standalone runs).
@@ -89,12 +92,28 @@
         LEVEL = "2";
         RING = "1";
 
-        # MOE_PREFILL_RING_CACHE_GB = 22; # TODO: what the fuck does this param do i dont understand it
+        # Of the ring's cyclic prefill reads, the first G GB go through the
+        # page cache, the rest O_DIRECT (llama-moe-ring.cpp). G must be about
+        # the RAM left for the page cache: this model streams ~45 GiB of
+        # experts, and a G larger than what can stay resident means every
+        # prompt pass evicts the hot set again. serve.sh's default of 64 does
+        # exactly that on 32 GiB of RAM (q38fn's SERVE.md: "lower with 16-24
+        # GB, higher with 64 GB or more"). 16 leaves room for the pool's 8 GiB
+        # pinned area (MOE_POOL_PIN_MB default), -cram 2048, the checkpoints,
+        # and the rest of the server and desktop.
+        MOE_PREFILL_RING_CACHE_GB = 16;
 
-        DYN_FIT_MB = 256;
+        # DYN_FIT_MB = 256;
         THREADS = 16;
 
         PREDICT = "1";
+        # Free slots kept per predicted layer (llama-moe-dyn.cpp; serve.sh
+        # leaves it unset = 0 = no predicted uploads, the pass only does pool
+        # prefetch). The 2026-12-25 exit log: "no free slot 11.45/call" >
+        # "past the window 4.97/call" - with 1 slot held per layer the slots,
+        # not the window, capped uploads. 2 holds ~92 MiB of the arena back
+        # across the 28 MoE layers.
+        MOE_DYN_PRED = "2";
         # Upload window = PICK_US per CPU item + POST_US - time since op start
         # (llama-moe-spec.cpp). The 68 us/item default badly underestimates this
         # model: measured ~654 us of CPU read-wait per fused op at ~4.9 items,
@@ -102,6 +121,7 @@
         # was already dead on arrival for 21% of ops ("no window left").
         # ~130 us/item matches the measured cost; watch "late (the CPU computed
         # them)" and "the layer had started" after this before raising further.
+        MOE_DYN_PRED_PICK_US = "130";
 
         # CRAM_MB = 4 * 1024;
         # CTX_CKPT = 3;
@@ -156,15 +176,15 @@
       };
     };
 
-    # Optional DFlash2 draft variant. Reuse the MTP spec, but append 4 after
-    # the preset's --spec-draft-n-max 1 so the later flag wins. DFLASH_FILE is
+    # Optional DFlash2 draft variant, reusing the MTP spec: the DFLASH_FILE
+    # env var makes serve.sh switch drafts (and force MTP_N=0). DFLASH_FILE is
     # absolute because serve.sh checks it before its own model-dir setup.
     # GGUF source: nxtlvltech/NemoChonk-Nano-95B-A7B-B-Line-DBlaze-V2,
     # gguf-v2-step4000/nemochonk-dblaze2-v2-step4000-q8_0.gguf; SHA256SUMS verified.
     # The inherited -ub 1024 gives the draft a 480 MiB layer-input buffer;
     # together with its weights and KV that left too little room for the
     # allocator's 256 MiB CUDA pool pre-grow. Reserve 2 GiB for the draft.
-    # Enable full predicted admissions/uploads as well as pool prefetch.
+    # Predicted admissions/uploads (MOE_DYN_PRED) are inherited from the base.
     "Mistral-5-Nano-Tiered-DFlash" = Mistral-5-Nano-Tiered // {
       name = "RAMA Mistral 5 Nano (NemoChonk 95B tiered, DFlash 2)";
       quant = "UD-Q4_K_XL + DFlash2 Q8_0";
@@ -177,9 +197,14 @@
       env = Mistral-5-Nano-Tiered.env // {
         # https://huggingface.co/nxtlvltech/NemoChonk-Nano-95B-A7B-B-Line-DBlaze-V2
         DFLASH_FILE = "/var/lib/llm-models/mistral-5-nano/nemochonk-dblaze2-v2-step4000-q8_0.gguf";
-        DFLASH_N = 4; # 4 is serve.sh default, upstream uses 15???
+        # 2 since f934367: upstream found 2 drafts faster than 4 (a third and
+        # fourth are kept too rarely to pay for the experts they read); the
+        # tiered profile appends no --spec-draft-n-max, so serve.sh's
+        # "$DFLASH_N" governs. Set explicitly so an upstream default change
+        # can't silently move this profile.
+        DFLASH_N = 2;
         # draft model is ~700 MiB, and it doesnt seem to fit propah
-        DYN_FIT_MB = 1024 + 512;
+        # DYN_FIT_MB = 1024 + 512;
         # PREDICT = "1";
         # MOE_DYN_PRED = "1";
         # MOE_DYN_PRED_POOL = "1";
