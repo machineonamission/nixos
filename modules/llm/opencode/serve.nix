@@ -29,7 +29,8 @@
 }:
 let
   cfg = config.m2.opencode.serve;
-  opencode = config.home-manager.users.melody.programs.opencode.package;
+  hm = config.home-manager.users.melody;
+  opencode = hm.programs.opencode.package;
 
   # Runs before serve: `opencode service set` writes ~/.local/state/opencode/
   # service-<channel>.json; serve --service reads it at boot.
@@ -64,7 +65,23 @@ in
 
   config = {
     home-manager.users.melody.systemd.user.services.opencode = {
-      Unit.Description = "opencode server";
+      Unit = {
+        Description = "opencode server";
+        # Home-manager activation restarts a user service when its unit
+        # content or X-Restart-Triggers change. The unit otherwise only
+        # embeds the opencode *package*, so editing settings/dcp/instruction
+        # files swapped the store symlinks but left the running server on the
+        # old config. Listing every generated file the server loads at
+        # startup gives the same restart-on-change NixOS gives llama-swap
+        # (whose unit embeds its generated settings path): edit
+        # modules/llm/opencode/, `nh os switch`, the service restarts.
+        X-Restart-Triggers = [
+          "${hm.xdg.configFile."opencode/opencode.json".source}"
+          "${hm.xdg.configFile."opencode/dcp.jsonc".source}"
+          "${hm.xdg.configFile."opencode/AGENTS.md".source}"
+          "${hm.xdg.configFile."opencode/M2-GIT-GITHUB.md".source}"
+        ];
+      };
       Service = {
         WorkingDirectory = "%h";
         ExecStartPre = provision;
