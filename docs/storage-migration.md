@@ -114,3 +114,20 @@ Steam library folder), and anything else that can be re-downloaded.
 
 ## Phase 8: backups
 `services.btrbk`: snapshots of /home on the 990 and a daily `btrfs send` to `/mnt/hdd/backup`.
+
+## 2026-12-26 actual state (supersedes parts of the plan above)
+- `/` is XFS on `nvme1n1p2`; `/boot` is `nvme1n1p1`; swap is `nvme1n1p3`.
+- `nvme0n1p1` (sparessd) is XFS at `/mnt/scratch`.
+- WD Red `sda`: BitLocker was decrypted in a Windows VM, defragged, and shrunk
+  with KDE Partition Manager. **sda2 = 3.4T decrypted NTFS, kept for now** (old
+  2.4T data still lives there). **sda3 = 3.9T LUKS2** (LUKS UUID
+  `52b6ed74-2ff6-4ded-ad7e-b11c01e8c30e`) -> btrfs (UUID
+  `1e0500c6-ed33-461a-83eb-57ad180d7fd0`, label HDD-P2), currently empty.
+- Phase 5 is implemented in `modules/hardware/disks.nix`: initrd LUKS unlock as
+  `hdd-data` with keyfile `/etc/secrets/hdd.key` (appended via
+  `boot.initrd.secrets`), `fileSystems."/mnt/hdd"` with
+  `compress=zstd:3,noatime,nofail`, and `services.btrfs.autoScrub`.
+- Keyfile must exist before `nixos-rebuild switch`: create it and run
+  `cryptsetup luksAddKey /dev/sda3 /etc/secrets/hdd.key` first.
+- Network access: existing `services.openssh` gives SFTP as `melody` (no new
+  password/daemon). Samba was not enabled.
