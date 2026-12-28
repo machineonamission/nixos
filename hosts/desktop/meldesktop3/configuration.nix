@@ -1,10 +1,10 @@
 # MelDesktop3 host entry point (x64 desktop, NVIDIA RTX 4070 Ti Super).
-# Everything shared lives in ../../modules; this file only picks the host.
+# Everything shared lives in ../../../modules; this file only picks the host.
 { inputs, ... }:
 {
   imports = [
     ./hardware-configuration.nix
-    ../../modules
+    ../../../modules
   ];
 
   home-manager = {
@@ -17,10 +17,10 @@
       inputs.agenix.homeManagerModules.age
     ];
     users.melody.imports = [
-      ../../home/melody.nix
-      ../../home/spotify.nix
-      ../../home/hyprland.nix # HM-generated ~/.config/hypr/hyprland.lua (see home/files/hyprland.lua)
-      ../../modules/system/hm-secrets.nix # agenix: ~/.config/opencode/secrets/*
+      ../../../home/melody.nix
+      ../../../home/spotify.nix
+      ../../../home/hyprland.nix # HM-generated ~/.config/hypr/hyprland.lua (see home/files/hyprland.lua)
+      ../../../modules/system/hm-secrets.nix # agenix: ~/.config/opencode/secrets/*
     ];
   };
 

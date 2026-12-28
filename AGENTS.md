@@ -1,9 +1,9 @@
 # NIXOS — NixOS flake for all of Melody's machines
 
 NixOS-unstable flake, one `nixosConfiguration` per machine (`MelDesktop3`,
-`MelLaptop5`; MelTab1 consumes the `homeManagerModules.opencode` flake output
-from its own Arch home-manager flake). This checkout is for editing and test
-builds; /etc/nixos tracks the same GitHub repo and is what gets deployed.
+`MelLaptop5`, `MelServer2`; MelTab1 consumes the `homeManagerModules.opencode`
+flake output from its own Arch home-manager flake). This checkout is for editing
+and test builds; /etc/nixos tracks the same GitHub repo and is what gets deployed.
 Deploying needs root: only Melody does it.
 
 This repo is PUBLIC: never commit secrets. Encrypted ones (`secrets/*.age`) are
@@ -13,13 +13,14 @@ flake inputs) and `secrets.nix` (add-a-host dance).
 ## Layout
 
 - `flake.nix`: inputs (ALL must be fetchable from every machine — no `git+file`
-  paths, ever) + `mkSystem` + one `nixosConfigurations.<Host>` line per host.
-  A new machine = `hosts/<name>/` + one output line.
-- `hosts/<name>/configuration.nix`: per-host entry point;
-  `hosts/meldesktop3/hardware-configuration.nix`: generated, do not edit.
+  paths, ever) + `mkSystem`/`mkServerSystem` + one `nixosConfigurations.<Host>`
+  line per host. A new machine = one host directory + one output line.
+- `hosts/desktop/<name>/configuration.nix` and `hosts/server/<name>/configuration.nix`:
+  per-host entry points. `hosts/desktop/meldesktop3/hardware-configuration.nix`
+  is generated, do not edit. Server disks use `hosts/server/<name>/disk.nix` + disko.
 - `modules/`: shared modules, one concern per file, file name says what it is.
-  `modules/default.nix` imports them all (desktop); other hosts import the
-  specific files they want.
+  `modules/default.nix` imports the desktop stack; `modules/server/` is the small
+  server-only stack. Other hosts import only the files they want.
   - `modes/`: boot modes (see below).
   - `system/`, `hardware/`, `desktop/`, `programs/`, `compat/`
   - `system/secrets.nix` (NixOS agenix) + `system/hm-secrets.nix` (HM agenix).
@@ -46,6 +47,7 @@ Modules branch on `config.meldesktop.mode` with `lib.mkIf`, never in `imports`.
 
 ```bash
 nixos-rebuild build --flake .#MelDesktop3   # all modes into ./result (no root)
+nixos-rebuild build --flake .#MelServer2    # server test build (no activation)
 nix flake update <input>          # bump one input (llama-cpp = long CUDA rebuild)
 scripts/update-opencode.sh v2.6.7 # opencode bump (tag + lock + build check)
 ```

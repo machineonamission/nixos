@@ -14,6 +14,9 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
+    # Declarative disk layout for server hosts; no generated hardware-configuration.
+    disko.url = "github:nix-community/disko";
+    disko.inputs.nixpkgs.follows = "nixpkgs-unstable";
     # Declarative flatpaks (Spotify: pkgs.spotify was removed in 26.11).
     nixos-flatpak.url = "github:gmodena/nix-flatpak/latest";
     # NixOS-as-a-WSL-distro support for MelLaptop5 (systemd shim, /etc/wsl.conf,
@@ -89,7 +92,7 @@
       url = "github:kokleong98/llama-proxy-cache/v0.14.0";
       flake = false;
     };
-    
+
     arctis-sound-manager = {
       url = "github:loteran/Arctis-Sound-Manager?dir=nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -134,6 +137,16 @@
           };
           modules = [ inputs.agenix.nixosModules.default ] ++ modules;
         };
+
+      # Server hosts use disko and deliberately do not import the desktop agenix
+      # stack. Keep this separate so a pure desktop refactor stays untouched.
+      mkServerSystem =
+        { modules }:
+        nixpkgs-unstable.lib.nixosSystem {
+          inherit system;
+          specialArgs = { inherit inputs; };
+          modules = [ inputs.disko.nixosModules.disko ] ++ modules;
+        };
     in
     {
       # MelDesktop3: the x64 desktop. Boot modes (normal/saver/igpu/headless)
@@ -141,7 +154,7 @@
       # single nixos-rebuild builds them all.
       nixosConfigurations.MelDesktop3 = mkSystem {
         modules = [
-          ./hosts/meldesktop3/configuration.nix
+          ./hosts/desktop/meldesktop3/configuration.nix
           inputs.nixos-flatpak.nixosModules.nix-flatpak
           inputs.home-manager.nixosModules.home-manager
         ];
@@ -153,7 +166,16 @@
       nixosConfigurations.MelLaptop5 = mkSystem {
         modules = [
           inputs.nixos-wsl.nixosModules.default
-          ./hosts/mellaptop5/configuration.nix
+          ./hosts/desktop/mellaptop5/configuration.nix
+          inputs.home-manager.nixosModules.home-manager
+        ];
+      };
+
+      # MelServer2: HP Pavilion AIO — Immich vault + HA satellite/kiosk.
+      # Preparation only: disk.nix is destructive if used for a fresh install.
+      nixosConfigurations.MelServer2 = mkServerSystem {
+        modules = [
+          ./hosts/server/melserver2/configuration.nix
           inputs.home-manager.nixosModules.home-manager
         ];
       };
