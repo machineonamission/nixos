@@ -238,7 +238,7 @@
     "Nemochonk-Highctx" = Mistral-5-Nano-Tiered-GSQ // {
       ctx = 1048576;
       maxOutput = 256000;
-    }
+    };
 
     # Optional DFlash2 draft variant, reusing the MTP spec: the DFLASH_FILE
     # env var makes serve.sh switch drafts (and force MTP_N=0). DFLASH_FILE is
