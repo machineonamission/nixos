@@ -144,7 +144,7 @@
       # just ctx minus the answer reserve
       effortCaps = { };
       maxPct = null;
-      answer = null;
+      answer = 8192;
       effort = "low";
       efforts = [
         "low"
