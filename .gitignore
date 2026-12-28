@@ -4,3 +4,4 @@ result
 downloads/
 *.pem
 .claude
+result-*
