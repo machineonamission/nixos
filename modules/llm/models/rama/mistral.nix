@@ -236,6 +236,7 @@
     };
 
     "Nemochonk-Highctx" = Mistral-5-Nano-Tiered-GSQ // {
+name = "RAMA NemoChonk (1M ctx)";
       ctx = 1048576;
       maxOutput = 256000;
     };
