@@ -22,7 +22,7 @@ let
   # opencode/settings.nix): native compaction is the last resort, DCP (opencode/
   # dcp.nix) keeps sessions small before it. limit.input (opencode/providers.nix) is
   # the spec's inputLimit (tiered: ctx minus the server's thinking + answer room,
-  # presets.nix tieredModel), else ctx minus this share for the reply.
+  # computed by the family preset), else ctx minus this share for the reply.
   compactionHeadroomPct = 5;
 
   presets = import ./presets.nix { inherit lib; };
@@ -91,8 +91,9 @@ let
       # targets are 256k but that advertises 128k may only promise 128k-style.
       ctx = p.ctx or (minOf (s: s.ctx) specs);
       # The room OpenCode may spend on a prompt before compacting: the smallest
-      # target inputLimit (tiered specs reserve thinking + answer room, presets.nix;
-      # the rest get ctx minus the headroom — the same rule llama-swap/helpers.nix
+      # target inputLimit (tiered specs reserve thinking + answer room, computed by
+      # their family preset; the rest get ctx minus the headroom — the same rule
+      # llama-swap/helpers.nix
       # inputLimitFor applies to plain models), capped by this selector's ctx.
       # metaFor turns it into meta.llamaswap.input_limit, so a selector's
       # discovery limits match its targets exactly (llama-claw + DCP read it).

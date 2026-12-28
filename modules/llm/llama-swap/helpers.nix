@@ -159,8 +159,8 @@ let
   # chat template and expert pins stay in the fork). The fork keeps each model's
   # launcher in launch/<forkDir>/ and resolves its files relative to itself —
   # model GGUFs under $HERE/../.., chat_template.jinja and expert-pins.txt next
-  # to serve.sh — so share/ mirrors that depth, and s.files (presets.nix
-  # tieredModel) maps each name serve.sh expects under models/ to its source.
+  # to serve.sh — so share/ mirrors that depth, and s.files (the tiered model
+  # spec) maps each name serve.sh expects under models/ to its source.
   # A differently tiered GGUF needs its own serve.sh (its -ot pattern and pins
   # are tied to one tier layout). Extra args go to llama-server last (e.g.
   # --port, overriding serve.sh's 8080).
@@ -180,7 +180,7 @@ let
         fork + "/expert-pins.txt"
       )) "ln -s ${fork}/expert-pins.txt $share/launch/${s.forkDir}/expert-pins.txt"}
       patchShebangs $share/launch/${s.forkDir}/serve.sh
-      ${lib.optionalString (s.env != { }) ''
+      ${lib.optionalString (s.env != null && s.env != { }) ''
         # The env block goes in TWICE, because launchers read env at two
         # layers and each needs the exports before it:
         #  - right after the shebang: a launcher's own knobs are read there
@@ -203,7 +203,7 @@ let
         ${lib.concatStrings (
           lib.mapAttrsToList (k: v: ''
             printf 'export %s=%s\n' ${lib.escapeShellArg k} ${lib.escapeShellArg (toString v)} >> $envs
-          '') s.env
+          '') (s.env or { })
         )}
         srv=$share/launch/${s.forkDir}/serve.sh
         grep -q '^exec "' "$srv" || { echo "tieredServe: ${s.forkDir}/serve.sh has no top-level exec line to inject env before" >&2; exit 1; }
@@ -579,15 +579,15 @@ let
       // lib.optionalAttrs (s.mmprojUrl != null) { mmproj_url = s.mmprojUrl; };
   };
 
-  # The numbers OpenCode is told about a tiered model (presets.nix tieredModel) are
+  # The numbers OpenCode is told about a tiered model (its family preset) are
   # copies of the fork's serve.sh, since the tablet builds the OpenCode config without
   # the fork. Read them back from launch/<forkDir>/serve.sh here and fail the build
   # when they differ. ctx is the exception: the `tiered` profile below appends its
-  # own -c, which wins over serve.sh's (last flag wins), so presets.nix owns the
+  # own -c, which wins over serve.sh's (last flag wins), so the model spec owns the
   # context window and serve.sh's CTX only governs running the fork standalone.
   # Only the numbers a serve.sh actually declares are compared: a launcher without
   # the moe-opt effort machinery (no MOE_EFFORT_BUDGETS / -n / MOE_THINK_ANSWER,
-  # e.g. Mistral-5-Nano) declares none of them, and presets.nix owns those
+  # e.g. Mistral-5-Nano) declares none of them, and the family preset owns those
   # numbers wholesale.
   checkServeSh =
     s:
@@ -622,10 +622,10 @@ let
     if actual == expected then
       true
     else
-      throw "llm: ${s.name}: presets.nix tieredModel no longer matches the fork's serve.sh. Set ${builtins.toJSON actual} (now ${builtins.toJSON expected}).";
+      throw "llm: ${s.name}: tiered model spec no longer matches the fork's serve.sh. Set ${builtins.toJSON actual} (now ${builtins.toJSON expected}).";
 
   # A model on the fork's tiered MoE runtime: serve.sh as the fork ships it, only
-  # the port is ours (plus the optional local overrides in presets.nix). serve.sh
+  # the port is ours (plus optional local overrides in the model spec). serve.sh
   # keeps its cap-notice state under $HOME/.cache, so HOME points into
   # llama-swap's writable cache dir (the service cannot write a world dir).
   tiered =
@@ -645,7 +645,7 @@ let
         ++ lib.optional (s.cacheRamMiB != null) "--cache-ram ${toString s.cacheRamMiB}" # --cache-idle-slots"
         # the context window is ours, not serve.sh's: the fork's CTX is the
         # standalone fallback, and this trailing -c (appended via "$@") wins.
-        # Presets.nix is the source of truth; the window is pay-as-you-go (KV
+        # The model spec is the source of truth; the window is pay-as-you-go (KV
         # lending), so a big one is free until the session actually fills it.
         ++ [ "-c ${toString s.ctx}" ]
         ++ [ logFlags ] # serve.sh appends "$@" after its own flags, so these win

@@ -1,8 +1,37 @@
 # q38fn.nix — Qwen3.8-Flash-Next family on the ruriww fork. The APEX/MiniPlus/
 # L448 slices run plain rama-server (presets.nix flashNext); the tiered builds
-# run the fork's launch/Flash-Next serve.sh (presets.nix tieredModel).
+# run the fork's launch/Flash-Next serve.sh through flashNextTieredModel.
 { flashNext, tieredModel }:
 let
+  # Flash-Next's launcher declares the server-side effort table and reply cap.
+  # Keep those family defaults beside the model args, not in the generic preset.
+  flashNextTieredModel =
+    args:
+    tieredModel (
+      {
+        forkDir = "Qwen3.8-Flash-Next";
+        ctx = 262144;
+        maxOutput = 131072;
+        effortCaps = {
+          low = 1000;
+          medium = 4000;
+          high = 12000;
+          xhigh = 20000;
+        };
+        maxPct = 70;
+        answer = 12000;
+        efforts = [
+          "low"
+          "medium"
+          "high"
+          "xhigh"
+          "max"
+        ];
+        cpus = "0-15";
+      }
+      // args
+    );
+
   # Shared spec of the five Qwen3.8-Flash-Next-Tiered-* entries in the vram
   # group (stock, bit-exact, exact-routing, boosted, abliterated). Tuning
   # history lives with it; the entries in vram only differ in the switches
@@ -13,8 +42,6 @@ let
     name = "RAMA Qwen3.8-Flash-Next (base args)";
     quant = "rev4_rbf_m48_a8_a1u7x64 (trellis tiers)";
     tags = [ "qwen3.8-flash" ];
-
-    cpus = "0-15";
 
     # bullshit compat i think
     env = {
@@ -78,10 +105,10 @@ in
     # The ruriww/llama.cpp fork's tiered build of Flash Next: 512 experts, ~94 GiB,
     # streamed from the NVMe around a VRAM expert cache. `files` takes paths
     # (used in place) or { url; hash; } / { hf; file; hash; } (fetched into the
-    # store), see presets.nix tieredModel. Local files live in /var/lib/llm-models
+    # store), see the tiered model spec. Local files live in /var/lib/llm-models
     # because the llama-swap service can't read /home. The spec (and its tuning
     # history) is the flashNextTieredArgs binding at the top of this file.
-    "Qwen3.8-Flash-Next-Tiered-Base" = tieredModel flashNextTieredArgs;
+    "Qwen3.8-Flash-Next-Tiered-Base" = flashNextTieredModel flashNextTieredArgs;
 
     # Bit-exact mode: the same model, weights, MTP block, template and serve.sh,
     # with every knob SERVE.md lists under "Settings that change outputs" backed
@@ -92,8 +119,8 @@ in
     #   MOE_GDN_EXT_CPW = 1 / MOE_JF_HC_FAST = 0   DeltaNet + hyper-connection kernels in their bit-exact layouts
     # Costs decode: SERVE.md's table puts boost 1.0 at ~-33% vs the 1.5 default
     # (rust arm; general arm within ±10% run noise), the exact-path kernels a
-    # further few %. MOE_DYN_VK=3 (presets.nix) is exact, so it stays on.
-    "Qwen3.8-Flash-Next-Tiered-Exact" = tieredModel (
+    # further few %. The launcher's MOE_DYN_VK=3 is exact, so it stays on.
+    "Qwen3.8-Flash-Next-Tiered-Exact" = flashNextTieredModel (
       flashNextTieredArgs
       // {
         name = "RAMA Qwen3.8-Flash-Next (bit-exact)";
@@ -110,7 +137,7 @@ in
       }
     );
 
-    "Qwen3.8-Flash-Next-Tiered-NoBoost" = tieredModel (
+    "Qwen3.8-Flash-Next-Tiered-NoBoost" = flashNextTieredModel (
       flashNextTieredArgs
       // {
         name = "RAMA Qwen3.8-Flash-Next (Exact Routing)";
@@ -125,7 +152,7 @@ in
 
     # The old bare `Qwen3.8-Flash-Next-Tiered`: the boost env is just another
     # routing variant, so it lost the bare id to the family selector.
-    "Qwen3.8-Flash-Next-Tiered-Boost" = tieredModel (
+    "Qwen3.8-Flash-Next-Tiered-Boost" = flashNextTieredModel (
       flashNextTieredArgs
       // {
         name = "RAMA Qwen3.8-Flash-Next (boosted routing)";
@@ -148,7 +175,7 @@ in
     # four differ only in expert-routing env, while the adapter changes what
     # the model says. Reach it by its own id. Routing env mirrors
     # Tiered-NoBoost (exact routing, no cache-preferred boost).
-    "Qwen3.8-Flash-Next-Tiered-Abliterated" = tieredModel (
+    "Qwen3.8-Flash-Next-Tiered-Abliterated" = flashNextTieredModel (
       flashNextTieredArgs
       // {
         name = "RAMA Qwen3.8-Flash-Next (abliterated)";

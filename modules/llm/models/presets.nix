@@ -9,7 +9,8 @@
 #   valV3      — `model` preset for the Qwen3.8-27B VAL-APEX-I-NanoPlus-V3 family
 #   flashNext  — `model` preset for the Qwen3.8-Flash-Coder / Flash-Next MoE slices
 #                (on the ruriww fork's binary, rama = true)
-#   tieredModel — a model served by the ruriww fork's serve.sh (rama-serve-<id>)
+#   tieredModel — generic constructor for a model served by a fork serve.sh;
+#                 each family file supplies its launcher's defaults
 #   titleModel — a tiny title-generation model; iGPU when idle, CPU when the
 #                desktop owns it (meldesktop.llm.titleDevice, modes/specialisations.nix)
 #   audioModel — a native audio-input (omni / audio-LM) model on the RTX
@@ -166,14 +167,11 @@ let
       }
     );
 
-  # Qwen3.8-Flash-Next on the ruriww fork's tiered MoE runtime (~94 GiB GGUF:
-  # dense weights + an expert cache in VRAM, the other experts mmapped from the
-  # NVMe). llama-swap runs the fork's serve.sh as is, with only --port added: every
-  # flag and MOE_* knob is the fork's (SERVE.md). The numbers below only describe
-  # serve.sh to OpenCode. They are copies, because the tablet builds the OpenCode
-  # config without the private fork source; the desktop build checks them against
-  # serve.sh (llama-swap/helpers.nix checkServeSh) and fails with the right values
-  # when the fork changes them.
+  # Generic constructor for a model served by a fork's serve.sh. The family
+  # file supplies the launcher path and the metadata that launcher declares;
+  # llama-swap runs that serve.sh with the port, context, logging and local
+  # overrides added by the tiered profile. The desktop build checks declared
+  # numbers against serve.sh (llama-swap/helpers.nix checkServeSh).
   #   files — { "<name serve.sh expects under models/>" = source; }, each source
   #           as in llama-swap/helpers.nix fileOf: an absolute path (used in
   #           place), { url; hash; }, or { hf; file; hash; rev ? "main"; } (both
@@ -190,57 +188,35 @@ let
       name,
       quant,
       files,
-      forkDir ? "Qwen3.8-Flash-Next",
-      # the context window. NOT serve.sh's CTX: the `tiered` profile (llama-swap/
-      # helpers.nix) appends its own -c, which wins over serve.sh's — this value
-      # is the source of truth on NixOS (serve.sh's CTX only governs running the
-      # fork standalone). The window is pay-as-you-go (KV lending: the unused
-      # tail is lent to expert slots), so 256k costs nothing until a session
-      # actually uses it; only tokens in the session cost VRAM (~14 KiB/token
-      # q8_0). Watch pinned host RAM if the fork's buffers start scaling with -c
-      # (2026-11-27/28 OOM history: CLAUDE.md, "Context" + "Memory" notes).
-      ctx ? 262144,
-      # serve.sh: -n. OpenCode's limit.output; OpenCode sizes max_tokens = min(this,
-      # room left) and the server also caps output to the context left. Not SERVE.md's
-      # example 32000: that is exactly xhigh's cap + answer, so any trim cut xhigh.
-      maxOutput ? 131072,
-      # serve.sh: MOE_EFFORT_BUDGETS (thinking cap per effort, max = % of the room)
-      effortCaps ? {
-        low = 1000;
-        medium = 4000;
-        high = 12000;
-        xhigh = 20000;
-      },
-      maxPct ? 70,
-      # serve.sh: MOE_THINK_ANSWER (server default 12000), answer room on top of the cap
-      answer ? 12000,
+      # Launcher-specific defaults are supplied by the family file in models/rama/.
+      # Keeping them here would make a generic constructor silently inherit
+      # Flash-Next's context, effort table, and template efforts for other models.
+      forkDir,
+      # The context window passed as the tiered profile's trailing -c. The
+      # launcher's own CTX is only its standalone fallback.
+      ctx,
+      # OpenCode's limit.output; the launcher may impose a smaller server cap.
+      maxOutput,
+      # Server-side thinking caps, or {} when the launcher has no effort table.
+      effortCaps,
+      maxPct,
+      # Answer room reserved when deriving OpenCode's inputLimit.
+      answer,
       image ? false,
       effort ? "low",
-      efforts ? [
-        "low"
-        "medium"
-        "high"
-        "xhigh"
-        "max"
-      ],
+      # Efforts accepted by this model's chat template.
+      efforts,
       tags ? [ ],
       # Local overrides on top of serve.sh:
-      #   env  — exported at the top of serve.sh (so launcher knobs parsed
-      #          there with ${VAR:-default}, like Mistral-5-Nano's LEVEL and
-      #          RING, actually take effect) AND again right before its final
-      #          exec (the later export wins over the launcher's own
-      #          hardcoded MOE_* baseline; helpers.nix tieredServe injects
-      #          before the first `exec "` line whatever the launcher execs).
-      #          null = inject nothing at all: serve.sh runs as shipped and
-      #          the moe-opt baseline below is skipped
+      #   env  — exported at the top of serve.sh and again before its final
+      #          exec. The first copy lets the launcher parse its own knobs;
+      #          the second overrides hardcoded launcher exports.
       #   args — extra llama-server flags (serve.sh appends "$@"; the last one wins)
-      #   cpus — taskset CPU list for the whole server
+      #   cpus — taskset CPU list for the whole server; null disables taskset
       #   cacheRamMiB — --cache-ram + --cache-idle-slots (park idle sessions in RAM)
-      env ? { 
-        
-      },
+      env ? { },
       args ? [ ],
-      cpus ? "0-15",
+      cpus ? null,
       cacheRamMiB ? null,
       # DCP compress nudges (opencode/dcp.nix) in absolute tokens: reminders from
       # `min`, strong nudges from `max`. Fixed, NOT scaled with ctx: the window is
@@ -257,17 +233,10 @@ let
       ,
     }:
     let
-      # OpenCode's native compaction point (compaction.buffer = 0: a last resort, DCP
-      # compresses long before). serve.sh keeps MOE_THINK_ROOM_ERROR on, so a request
-      # whose effort no longer fits gets the server's context-overflow error, and
-      # OpenCode compacts right then: xhigh from ~ctx-32000 (at 262144: ~230k),
-      # high from ~ctx-22000 (~240k); at the old 163840 window that was 131k/139k
-      # (2026-11-27 log: a 133k session at xhigh, 133398 + 20000 + 12000 > 163840).
-      # This limit is the backstop for the cheaper efforts, which still fit past
-      # that: ctx - (largest cap / 2 + answer) = 262144 - 22000 = 240144.
-      # The fork's near-limit tolerance (10 %, server-context.cpp refuse()) keeps
-      # OpenCode's shrinking max_tokens from tripping the invalid-request error there.
-      # DCP's nudges (opencode/dcp.nix) are relative to the same inputLimit.
+      # OpenCode's native compaction backstop. Reserve half of the largest
+      # server-side thinking cap plus the answer room. Launchers without an
+      # effort table have an empty effortCaps, so only answer is reserved.
+      # DCP's nudges (opencode/dcp.nix) use this same inputLimit.
       inputLimit = ctx - (lib.foldl' lib.max 0 (lib.attrValues effortCaps) / 2 + answer);
     in
     {
@@ -295,16 +264,6 @@ let
         args
         env
         ;
-      # Direct stores into GPU memory (fork SERVE.md §Direct stores): expert-
-      # cache slot buffers are CPU-mapped and the uploader stores weights into
-      # them directly instead of staging in pinned memory and copying (~105 ->
-      # ~83 us per upload; exact output, time/token measured neutral). serve.sh
-      # ships this off out of caution about fragmented-VRAM slow mappings, but
-      # MOE_RM_PIECES (default on, and GGML_CUDA_RM_MAP is compiled in for our
-      # x86-64 Linux builds) fixes that case; a failed mapping falls back
-      # automatically. MOE_DYN_VK_PROBE stays off: a no-op safety net since
-      # MOE_RM_PIECES that once cost ~3% decode on Flash-Next. Per-model env
-      # overrides this; env = null skips the whole thing (see the arg docs).
     };
 
   # strataModel — a model served by Strata (https://github.com/Niko1221/Strata),
