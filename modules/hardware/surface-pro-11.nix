@@ -187,9 +187,9 @@ in
     # snapshot whose config predates some 7.2-final additions (xhci_pci_prom21
     # is in the defaults for kernel >= 7.2 but CONFIG_USB_XHCI_PCI_PROM21 does
     # not exist in this tree). Everything boot-critical is builtin here
-    # (XFS=y, xhci_hcd/xhci_pci=y, USB_HID=y, HID_GENERIC=y); the only modules
-    # the initrd needs are NVMe (+ USB storage for rescue sticks) — the
-    # hardware-configuration.nix generated at install owns that list.
+    # (XFS=y, xhci_hcd/xhci_pci=y, USB_HID=y, HID_GENERIC=y); the initrd also
+    # needs NVMe, its Qualcomm PCIe PHY, and USB storage for rescue sticks —
+    # the hardware-configuration.nix generated at install owns that list.
     boot.initrd.includeDefaultModules = false;
 
     # turbineBMW's config has CONFIG_TCG_CRB unset (the SP11's TPM is an SPI

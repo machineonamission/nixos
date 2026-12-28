@@ -17,14 +17,19 @@
 {
   # modules/hardware/surface-pro-11.nix sets boot.initrd.includeDefaultModules
   # = false (custom kernel lacks some 7.2-final default modules), so this list
-  # is authoritative: NVMe for the root disk, USB storage for rescue sticks.
+  # is authoritative. NVMe needs the Qualcomm PCIe PHY to enumerate the root
+  # disk; force both modules to load before the root filesystem is mounted.
   # xhci_pci/USB_HID/HID_GENERIC/XFS are all =y in the sp11 kernel config.
   boot.initrd.availableKernelModules = [
     "nvme"
+    "phy_qcom_qmp_pcie"
     "usb_storage"
     "uas"
   ];
-  boot.initrd.kernelModules = [ ];
+  boot.initrd.kernelModules = [
+    "nvme"
+    "phy_qcom_qmp_pcie"
+  ];
   boot.kernelModules = [ ];
   boot.extraModulePackages = [ ];
 
