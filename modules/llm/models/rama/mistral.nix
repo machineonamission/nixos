@@ -128,21 +128,23 @@
 
         # DYN_FIT_MB = 256;
         THREADS = 16;
+        PREDICT = "1";
+        MOE_DYN_PRED = "2";
         
         # CRAM_MB = 4 * 1024;
         # CTX_CKPT = 3;
         # not sure if these fix things or not lolsies
         MOE_THINK_CHAIN_OPENAI = 1;
         MOE_COMPACT_THINKING = "1";
-        MTP_N = 1;
+        MTP_N = 2;
       };
-      ctx = 262144;
-      maxOutput = 65536;
+      ctx = 1048576;
+      maxOutput = 256000;
       # no server-side thinking budgets (see above): OpenCode's prompt room is
       # just ctx minus the answer reserve
       effortCaps = { };
       maxPct = null;
-      answer = 8192;
+      answer = null;
       effort = "low";
       efforts = [
         "low"
@@ -234,6 +236,8 @@
           "/var/lib/llm-models/mistral-5-nano/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf";
       };
     };
+
+    "Mistral-5-Nano-Tiered-GSQ-FullCTX"
 
     # Optional DFlash2 draft variant, reusing the MTP spec: the DFLASH_FILE
     # env var makes serve.sh switch drafts (and force MTP_N=0). DFLASH_FILE is
