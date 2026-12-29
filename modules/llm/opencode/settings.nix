@@ -29,6 +29,7 @@ let
   permissions = import ./permissions.nix { inherit home; };
   secret = name: "{file:${secrets}/${name}}";
   isDesktop = flavor == "desktop";
+  dcpEnabled = true;
 in
 {
   # Tiered Flash-Next fork at xhigh (20k thinking cap); #high = the 12k-cap variant.
@@ -66,7 +67,6 @@ in
     "opencode-wakatime@latest"
     #"@mohak34/opencode-notifier"
     #"@upstash/context7-opencode"
-   "@tarquinen/opencode-dcp@latest" # config: generated ~/.config/opencode/dcp.jsonc (dcp.nix)
     # "@nandoblanco/opencode-local-search@latest"
     "@nandoblanco/opencode-local-memory@latest"
     # "@nandoblanco/opencode-local-backup@latest"
@@ -74,12 +74,14 @@ in
     "@machineonamission/opencode-resume@latest" # resume interrupted turns from the composer; source: github.com/machineonamission/opencode-resume-plugin
     "opencode-todolist@latest"
   ]
+   ++ lib.optional dcpEnabled ["@tarquinen/opencode-dcp@latest"]
   # llama-swap/live discovery, provider registration and catalog metadata all
   # come from the published npm package now: it auto-creates the provider from
   # `servers.<id>` below, maps caps/limits from the server's `meta.llamaswap`
   # block (NixOS-side source: modules/llm/llama-swap/helpers.nix `metaFor`),
   # and its read-audio hook transcodes media Reads for audio-capable models.
-  ++ [
+++
+  [
     {
       package = "@machine-squared/llama-claw@latest";
       # opencode's process has no ffmpeg on PATH under NixOS; the read-audio
@@ -105,11 +107,15 @@ in
 
   instructions = [
     "AGENTS.md"
-    "MACHINE-SQUARED.md"
+    "M2.md"
     # "${home}/.config/opencode/M2-GIT-GITHUB.md"
   ];
 
-  compaction = {
+  compaction = if dcpEnabled then {
+    auto = false;
+    buffer = 0;
+    background = false;
+  } else {
     auto = true;
     buffer = "10%";
     # tested: this fires additional requests in the background to generate summaries. they do share the cache, but it would work better with multislot/parallel generation. turning off until slots > 1.
