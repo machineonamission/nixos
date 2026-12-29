@@ -188,9 +188,24 @@ in
     # is in the defaults for kernel >= 7.2 but CONFIG_USB_XHCI_PCI_PROM21 does
     # not exist in this tree). Everything boot-critical is builtin here
     # (XFS=y, xhci_hcd/xhci_pci=y, USB_HID=y, HID_GENERIC=y); the initrd also
-    # needs NVMe, its Qualcomm PCIe PHY, and USB storage for rescue sticks —
-    # the hardware-configuration.nix generated at install owns that list.
+    # needs NVMe, its Qualcomm PCIe PHY — and the TCSRCC clock controller that
+    # PHY (and the 1bf8000/1c08000 root ports) consume for their clock-parent
+    # chain: modules.dep has no idea DT phandle clock providers exist, so the
+    # coldplug-computed set silently omits tcsrcc, the PHY defers forever, and
+    # the NVMe controller never enumerates. turbineBMW's ISO MODULES= and
+    # dwhinham's build.sh both load tcsrcc-x1e80100 first for the same reason.
     boot.initrd.includeDefaultModules = false;
+    boot.initrd.availableKernelModules = [
+      "tcsrcc_x1e80100"
+      "phy_qcom_qmp_pcie"
+      "nvme"
+      "usb_storage"
+      "uas"
+    ];
+    boot.initrd.kernelModules = [
+      "tcsrcc_x1e80100"
+      "phy_qcom_qmp_pcie"
+    ];
 
     # turbineBMW's config has CONFIG_TCG_CRB unset (the SP11's TPM is an SPI
     # CR50 secure element, not a TPM2 CRB device), so the tpm-crb module can
