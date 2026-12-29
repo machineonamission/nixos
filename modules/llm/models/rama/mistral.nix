@@ -97,8 +97,8 @@ let
     image = true;
     args = [
       "--mmproj /var/lib/llm-models/mistral-5-nano/mmproj-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf"
-      "--no-mmproj-offload"
-      "--image-max-tokens 2048"
+      # "--no-mmproj-offload"  hopefully fixed????
+      "--image-min-tokens 2048"
     ];
     env = {
       LEVEL = "2";
