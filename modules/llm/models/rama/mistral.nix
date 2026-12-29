@@ -31,10 +31,12 @@ let
     # linear-attention hybrid + 8 sparse-attention blocks, MTP head: the fork's
     # second tiered model (fork launch/Mistral-5-Nano/). Local upstream docs:
     # /home/melody/Projects/rama/launch/Mistral-5-Nano/SERVE.md
-    # (deployed source is the rama input pinned in flake.lock, f934367 since
-    # 2026-12-26: tool-call grammar off by default, DFlash drafts default 2,
+    # (deployed source is the rama input pinned in flake.lock, f859a578.
+    # Tool-call grammar off by default, DFlash drafts default 2, and
     # mid-batch checkpoints keep the draft context in step - the
-    # "inconsistent sequence positions" failure of the DFlash variant).
+    # "inconsistent sequence positions" failure of the DFlash variant.
+    # f859a578 also adds per-layer slot caps, ring layer sweeping and the
+    # newer uploader/prediction rule; see SERVE.md).
     # Only the ~5 GiB dense Q8_0 part needs the card next to the KV + expert slots;
     # the ~45 GiB of MXFP4 experts stream from the NVMe.
     # The fork's launcher ships WITHOUT the moe-opt effort table (no
@@ -103,6 +105,10 @@ let
     env = {
       LEVEL = "2";
       RING = "1";
+
+      # Upstream derives per-layer MOE_DYN_CAPS on this 16 GiB card. Keep
+      # SWEEP explicit; serve.sh disables it for DFlash/separate drafts.
+      SWEEP = "1";
 
       # Of the ring's cyclic prefill reads, the first G GB go through the
       # page cache, the rest O_DIRECT (llama-moe-ring.cpp). G must be about
@@ -188,6 +194,14 @@ let
         "/var/lib/llm-models/mistral-5-nano/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00002-of-00002.gguf";
       "Mistral-5-Nano/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf" =
         "/var/lib/llm-models/mistral-5-nano/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf";
+    };
+  };
+
+  # Upstream's UD-Q4_K_XL measurements favor 1.25 as the conservative
+  # boost: it changes routing, so the other variants keep BOOST=1.
+  q4BoostArgs = baseArgs // {
+    env = baseArgs.env // {
+      BOOST = "1.25";
     };
   };
 
@@ -298,7 +312,7 @@ let
 in
 {
   vram = {
-    "Mistral-5-Nano-Tiered" = nemochonkModel baseArgs;
+    "Mistral-5-Nano-Tiered" = nemochonkModel q4BoostArgs;
     "Mistral-5-Nano-Tiered-GSQ" = nemochonkModel gsqArgs;
     # Re-run the preset instead of updating the finished spec: inputLimit and
     # reasoningBudget are derived from ctx/effortCaps and must not stay stale.
