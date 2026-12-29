@@ -85,11 +85,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798411770,
-        "narHash": "sha256-Fq6dx5k1qIfEomYQ8AI6b6bGb654LTu9h2vHEw7RZeE=",
+        "lastModified": 1798514847,
+        "narHash": "sha256-3JEi7V0iguDOFAt252uRymEme2RdtOt9zOkLywt3ktw=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "3162f22b2dec3fb49ae04d8b03f50a3cc251f086",
+        "rev": "eb92f53d53ba13dfb5066c8441e845a808005fd5",
         "type": "github"
       },
       "original": {
@@ -222,16 +222,16 @@
     "rama": {
       "flake": false,
       "locked": {
-        "lastModified": 1798461261,
-        "narHash": "sha256-ABb7NtwxdiFREyeHum14vgdIpOSok/lJAmH/jclE/No=",
+        "lastModified": 1798518543,
+        "narHash": "sha256-TXWusU/2LnCP5My47kyZGY10L0GPegyqMYZpp3NPiKE=",
         "owner": "ruriww",
         "repo": "llama.cpp",
-        "rev": "1ef8fc31486524270bfdc0f7bb7d07dab2cf5473",
+        "rev": "6d3238c8a57bfee90dad2345d81553dae6c4b77b",
         "type": "github"
       },
       "original": {
         "owner": "ruriww",
-        "ref": "mistral-5-nano",
+        "ref": "main",
         "repo": "llama.cpp",
         "type": "github"
       }

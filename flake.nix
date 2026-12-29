@@ -64,7 +64,7 @@
     # rama = { url = "github:ruriww/llama.cpp?ref=main"; flake = false; };
     rama = {
       # url = "github:machineonamission/llama.cpp?ref=main";
-      url = "github:ruriww/llama.cpp/mistral-5-nano";
+      url = "github:ruriww/llama.cpp/main";
       flake = false;
     };
     # Discord Phoenix + Sunbird (client mod) from Kalkaro's standalone flake:
