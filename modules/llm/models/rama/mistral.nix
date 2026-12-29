@@ -88,30 +88,6 @@ let
     # serve.sh searches .rama, UD-Q4_K_XL, MXFP4_MOE, then smaller GGUFs; the
     # files below wire the provisioned set, with .rama preferred when present.
 
-    /*
-      mistralenv = {
-      # testing without these, can add later as env
-      predict = {
-        PREDICT = "1";
-        # Free slots kept per predicted layer (llama-moe-dyn.cpp; serve.sh
-        # leaves it unset = 0 = no predicted uploads, the pass only does pool
-        # prefetch). The 2026-12-25 exit log: "no free slot 11.45/call" >
-        # "past the window 4.97/call" - with 1 slot held per layer the slots,
-        # not the window, capped uploads. 2 holds ~92 MiB of the arena back
-        # across the 28 MoE layers.
-        MOE_DYN_PRED = "2";
-        # Upload window = PICK_US per CPU item + POST_US - time since op start
-        # (llama-moe-spec.cpp). The 68 us/item default badly underestimates this
-        # model: measured ~654 us of CPU read-wait per fused op at ~4.9 items,
-        # and ids land ~279 us after op start, so with the default the window
-        # was already dead on arrival for 21% of ops ("no window left").
-        # ~130 us/item matches the measured cost; watch "late (the CPU computed
-        # them)" and "the layer had started" after this before raising further.
-        MOE_DYN_PRED_PICK_US = "130";
-      };
-      } ;
-    */
-
     name = "RAMA NemoChonk (unsloth Q4)";
     quant = "UD-Q4_K_XL (unsloth, MXFP4 experts)";
     tags = [ "mistral" ];
@@ -138,6 +114,39 @@ let
       # pinned area (MOE_POOL_PIN_MB default), -cram 2048, the checkpoints,
       # and the rest of the server and desktop.
       MOE_PREFILL_RING_CACHE_GB = 16;
+
+      # Predicted GPU uploads. serve.sh (LEVEL>=1 and PREDICT=1, both on by
+      # default) sets the whole prediction surface EXCEPT MOE_DYN_PRED, which
+      # llama-moe-dyn.cpp leaves at 0: out of the box this model only does the
+      # pool's one-layer-early disk reads, and every disk miss pays its upload
+      # inside the layer boundary. Journal evidence from the deployed runs
+      # (MOE_DYN_PRED=0 lines, 2026-12-28):
+      #   * the pool side works: 7.7 -> 10.7 pool reads started per call, 83-88 %
+      #     of them used by their call - the early start pays for itself
+      #   * "not in RAM 3.11/call" are the true disk misses, and
+      #     "uploads 0.00/call" says none of them got a head start on the card
+      #   * "past the window 15-47/call": candidates whose upload window had
+      #     already closed when the pass got its ids - ids land 315-443 us after
+      #     the op starts and the default budget is 68 us per CPU item
+      #   * "the layer had started" 30-58k of ~724k ops (~8 %): passes whose
+      #     answer arrived after their layer began routing
+      PREDICT = "1";
+      # Free slots kept per predicted layer. 2 because the 2026-12-25 run with
+      # MOE_DYN_PRED=1 logged "no free slot 11.45/call" above "past the window
+      # 4.97/call": with one slot held per layer the slots, not the window,
+      # capped uploads. 2 holds ~92 MiB of the arena across the 28 MoE layers (a
+      # slot is 3.3 MiB); MOE_DYN_FIT leaves the arena holding ~11 GiB of slots,
+      # so this is noise.
+      MOE_DYN_PRED = 2;
+      # Upload window = PICK_US x layer L's CPU items - time since the op started
+      # + POST_US, and uploads = window / UP_US (llama-moe-spec.h). Measured on
+      # this box: ~654 us of CPU read-wait per fused op at ~4.9 items (~133
+      # us/item), ids read 315-443 us after op start - with the 68 us default the
+      # window was dead before the ids arrived ("no window left" 95258 of 217365
+      # posted ops). 130 matches the measured cost. After the next run check
+      # "no window left", "late (the CPU computed them)" and "the layer had
+      # started" - the last grows if the window outlives the CPU phase.
+      MOE_DYN_PRED_PICK_US = 130;
 
       # DYN_FIT_MB = 256;
       THREADS = 16;
@@ -246,8 +255,11 @@ let
   # absolute because serve.sh checks it before its own model-dir setup.
   # GGUF source: nxtlvltech/NemoChonk-Nano-95B-A7B-B-Line-DBlaze-V2,
   # gguf-v2-step4000/nemochonk-dblaze2-v2-step4000-q8_0.gguf; SHA256SUMS verified.
-  # DFlash uses the launcher's prediction defaults; no extra prediction knobs
-  # are forced here.
+  # It inherits the prediction env from baseArgs (MOE_DYN_PRED=2 + PICK_US=130):
+  # the 2 slots/layer it holds cost ~92 MiB of the arena, against a 1792 MiB
+  # DYN_FIT_MB margin carved before the draft loads. Watch for cuMemCreate OOM
+  # in the load log; if it appears, drop MOE_DYN_PRED here before shrinking the
+  # margin (the draft's own footprint is ~1.7 GiB, see DYN_FIT_MB below).
   dflashArgs = baseArgs // {
     name = "RAMA NemoChonk (Q4+DFlash2)";
     quant = "UD-Q4_K_XL + DFlash2 Q8_0";
