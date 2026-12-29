@@ -32,8 +32,6 @@ let
 in
 {
   # Tiered Flash-Next fork at xhigh (20k thinking cap); #high = the 12k-cap variant.
-  model = "llama-claw/Qwen3.8-Flash-Next-Tiered-NoBoost#medium";
-  default_agent = "M2.2 🛠️ Builder";
   username = "Melody";
   snapshots = true;
   formatter = true;
@@ -68,7 +66,7 @@ in
     "opencode-wakatime@latest"
     #"@mohak34/opencode-notifier"
     #"@upstash/context7-opencode"
-   # "@tarquinen/opencode-dcp@latest" # config: generated ~/.config/opencode/dcp.jsonc (dcp.nix)
+   "@tarquinen/opencode-dcp@latest" # config: generated ~/.config/opencode/dcp.jsonc (dcp.nix)
     # "@nandoblanco/opencode-local-search@latest"
     "@nandoblanco/opencode-local-memory@latest"
     # "@nandoblanco/opencode-local-backup@latest"
