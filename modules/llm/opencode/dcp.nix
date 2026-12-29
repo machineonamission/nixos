@@ -8,8 +8,8 @@
 {
   "$schema" =
     "https://raw.githubusercontent.com/Opencode-DCP/opencode-dynamic-context-pruning/master/dcp.schema.json";
-  
-  # DISABLED TEMPORARILY, the re-prefill stalls in rama are so much slower than normal compaction its not worth it 
+
+  # DISABLED TEMPORARILY, the re-prefill stalls in rama are so much slower than normal compaction its not worth it
   enabled = true;
 
   compress = {
