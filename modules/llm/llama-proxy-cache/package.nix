@@ -13,12 +13,17 @@
 # Built from source (not upstream's GitHub release tarballs) to keep the binary
 # store-reproducible like everything else in modules/llm.
 #
+# The flake input is our fork (Machine-Squared/llama-proxy-cache) at upstream
+# v0.14.0 plus the stale-KV-belief fix — see the comment on the input in
+# flake.nix. Version carries `+stale-kv-fix` so a running binary is recognisable
+# as ours; `meta.homepage` stays upstream, that is where the fix should land.
+#
 # Bump: retag the flake input, set `version` here, put lib.fakeHash in
 # cargoHash and build — the error prints the right hash.
 { pkgs, src }:
 pkgs.rustPlatform.buildRustPackage {
   pname = "llama-proxy-cache";
-  version = "0.14.0";
+  version = "0.14.0+stale-kv-fix";
   inherit src;
 
   cargoHash = "sha256-J886nYP1V9dyK52fN4ZePqw3jpBV0TC1CNOfDMvqmaI=";
