@@ -73,8 +73,9 @@ in
     # "opencode-models-discovery@latest" # only the llama-server provider uses it now
     "@machineonamission/opencode-resume@latest" # resume interrupted turns from the composer; source: github.com/machineonamission/opencode-resume-plugin
     "opencode-todolist@latest"
+    # todo, disable on dcpEnable==false 
+    "@tarquinen/opencode-dcp@latest"
   ]
-   ++ lib.optional dcpEnabled ["@tarquinen/opencode-dcp@latest"]
   # llama-swap/live discovery, provider registration and catalog metadata all
   # come from the published npm package now: it auto-creates the provider from
   # `servers.<id>` below, maps caps/limits from the server's `meta.llamaswap`
