@@ -592,7 +592,23 @@ let
   checkServeSh =
     s:
     let
-      lines = lib.splitString "\n" (builtins.readFile "${rama-src}/launch/${s.forkDir}/serve.sh");
+      rawLines = lib.splitString "\n" (builtins.readFile "${rama-src}/launch/${s.forkDir}/serve.sh");
+      # Join shell continuation lines: the server flags live on the exec line and
+      # its continuations, and a flat line-wise grep reads a `head -n 1` (the
+      # nvidia-smi VRAM probe) as a -n flag. Merging continuations back into the
+      # logical line lets `n` anchor on `exec` below.
+      lines = lib.reverseList (
+        builtins.foldl' (
+          acc: l:
+          if acc != [ ] && lib.hasSuffix "\\" (lib.head acc) then
+            [
+              (builtins.substring 0 (builtins.stringLength (lib.head acc) - 1) (lib.head acc) + " " + l)
+            ]
+            ++ lib.tail acc
+          else
+            [ l ] ++ acc
+        ) [ ] rawLines
+      );
       grab = re: lib.findFirst (m: m != null) null (map (l: builtins.match re l) lines);
       budgets = grab "export MOE_EFFORT_BUDGETS=([^ ]+)";
       budgetPairs = lib.listToAttrs (
@@ -604,7 +620,7 @@ let
           lib.nameValuePair (lib.head p) (lib.last p)
         ) (lib.splitString "," (lib.head budgets))
       );
-      n = grab ".* -n ([0-9]+) .*";
+      n = grab "exec .* -n ([0-9]+) .*";
       answer = grab "export MOE_THINK_ANSWER=([0-9]+).*";
       actual =
         (lib.optionalAttrs (budgets != null) {
