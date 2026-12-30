@@ -7,12 +7,13 @@
   config,
   inputs,
   lib,
+  pkgs,
   ...
 }:
 {
   imports = [
     ./hardware-configuration.nix
-    ../../modules/hardware/surface-pro-11.nix
+    inputs.surface-pro-11.nixosModules.default # kernel/boot/audio (github:machineonamission/nixos-surface-pro-11)
     ../../modules/programs/git/git.nix # /etc/gitconfig (Melody + gh credential helper)
     ../../modules/programs/gh.nix # systemwide gh (auth = ~/.config/gh, never Nix-managed)
     ../../modules/system/nh.nix # nh os/clean; flake = ~/nixos (same path here)
@@ -23,7 +24,19 @@
   # Never commit it (contains the PSK); replaced by agenix in Phase 2.
   ++ lib.optional (builtins.pathExists ./wifi.nix) ./wifi.nix;
 
+  nixpkgs.overlays = [ inputs.surface-pro-11.overlays.default ];
+
   hardware.surfacePro11.enable = true;
+
+  # The non-redistributable Denali blobs live in the PRIVATE sp11-fw input
+  # (byte-identical to the proven-good live install; see flake.nix +
+  # docs/meltab1-migration.md for the provenance story). The public module
+  # deliberately can't ship them.
+  hardware.surfacePro11.firmware = pkgs.runCommand "sp11-firmware-private" { } ''
+    mkdir -p $out/lib/firmware/qcom/x1e80100
+    cp -r ${inputs.sp11-fw}/microsoft $out/lib/firmware/qcom/x1e80100/microsoft
+    chmod -R a+rX $out
+  '';
 
   nixpkgs.config.allowUnfree = true; # linux-firmware (ath12k WiFi fw)
 

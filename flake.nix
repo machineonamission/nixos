@@ -94,6 +94,17 @@
       url = "github:machineonamission/sp11-firmware";
       flake = false;
     };
+    # SP11 NixOS module (kernel + boot + audio), extracted from this repo for
+    # reuse (2026-12-30). We keep our own sp11-linux/sp11-fw inputs and make
+    # the module follow them: one lock, one kernel store path, and the private
+    # firmware never leaves this repo. Local dev: add
+    #   --override-input surface-pro-11 path:/home/melody/Projects/nixos-surface-pro-11
+    # to the build (never commit a path: input).
+    surface-pro-11 = {
+      url = "github:machineonamission/nixos-surface-pro-11";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+      inputs.sp11-linux.follows = "sp11-linux";
+    };
   };
 
   outputs =

@@ -174,7 +174,8 @@
         "sp11-fw": "sp11-fw",
         "sp11-linux": "sp11-linux",
         "strata": "strata",
-        "sunbird-flake": "sunbird-flake"
+        "sunbird-flake": "sunbird-flake",
+        "surface-pro-11": "surface-pro-11"
       }
     },
     "sp11-fw": {
@@ -241,6 +242,29 @@
       "original": {
         "owner": "Kalkaro",
         "repo": "sunbird-flake",
+        "type": "github"
+      }
+    },
+    "surface-pro-11": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ],
+        "sp11-linux": [
+          "sp11-linux"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798617416,
+        "narHash": "sha256-CaPnqThmBSxoxt7OtBV+mPUNqFE51wRcsQwz20f9W3M=",
+        "owner": "machineonamission",
+        "repo": "nixos-surface-pro-11",
+        "rev": "f580f7ff82b19afa5d9b9dda6c468e0e09e7548d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "machineonamission",
+        "repo": "nixos-surface-pro-11",
         "type": "github"
       }
     }
