@@ -59,10 +59,10 @@
     # main into the fork's main, or this silently pins a fork-only tree.
     # Switch back (once merged upstream) by swapping the two url lines:
     # rama = { url = "github:ruriww/llama.cpp?ref=main"; flake = false; };
-    rama = {
-      url = "github:machineonamission/llama.cpp?ref=main";
-      flake = false;
-    };
+#    rama = {
+#      url = "github:machineonamission/llama.cpp?ref=main";
+#      flake = false;
+#    };
     # Discord Phoenix + Sunbird (client mod) from Kalkaro's standalone flake:
     # packages.x86_64-linux.sunbird bundles the Phoenix distro with the pinned
     # Sunbird libphoenix loader + desktop entry. The upstream sunbird flake

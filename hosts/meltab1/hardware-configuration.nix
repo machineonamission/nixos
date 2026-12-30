@@ -33,21 +33,20 @@
   boot.kernelModules = [ ];
   boot.extraModulePackages = [ ];
 
-  fileSystems."/" = {
-    device = "/dev/disk/by-uuid/00000000-0000-0000-0000-000000000000";
-    fsType = "xfs";
-  };
+  fileSystems."/" =
+    { device = "/dev/disk/by-uuid/6247de07-00c7-4e7f-a6a3-88207202e3e3";
+      fsType = "xfs";
+    };
 
-  fileSystems."/boot" = {
-    device = "/dev/disk/by-uuid/00000000";
-    fsType = "vfat";
-    options = [
-      "fmask=0077"
-      "dmask=0077"
+  fileSystems."/boot" =
+    { device = "/dev/disk/by-uuid/F58E-5BEB";
+      fsType = "vfat";
+      options = [ "fmask=0022" "dmask=0022" ];
+    };
+
+  swapDevices =
+    [ { device = "/dev/disk/by-uuid/715c1602-dca5-45e7-86f3-5114b7f041b6"; }
     ];
-  };
 
-  swapDevices = [
-    { device = "/dev/disk/by-uuid/11111111-1111-1111-1111-111111111111"; }
-  ];
+  nixpkgs.hostPlatform = lib.mkDefault "aarch64-linux";
 }
