@@ -108,10 +108,10 @@ let
     "sed * --in-place*"
   ];
   fileViaShell =
-    concatMap reader readers
+    /*concatMap reader readers
     ++ concatMap viaXargsFind [ "grep" "sed" ]
     ++ concatMap grepForms [ "grep" "egrep" "fgrep" ]
-    ++ sedForms;
+    ++*/ sedForms;
 
   # Every agent, last. `rm <flags> ~` etc. as a whole word, so `rm -rf ~/x/build`
   # is untouched.
