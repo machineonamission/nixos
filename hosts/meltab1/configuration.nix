@@ -16,6 +16,7 @@
     ../../modules/programs/git/git.nix # /etc/gitconfig (Melody + gh credential helper)
     ../../modules/programs/gh.nix # systemwide gh (auth = ~/.config/gh, never Nix-managed)
     ../../modules/system/nh.nix # nh os/clean; flake = ~/nixos (same path here)
+    ../../modules/system/nix-store-mount.nix # /nix/store rw: ro mount (nixpkgs Dec-2026 default) bricks the root daemon
   ]
   # TEMPORARY bootstrap WiFi profile — deliberately UNTRACKED (see .gitignore):
   # lives only on the tablet itself, other machines eval fine without it.

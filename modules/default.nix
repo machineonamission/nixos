@@ -13,6 +13,7 @@
 
     # core OS
     ./system/nix.nix # nix daemon, substituters, nixpkgs.config
+    ./system/nix-store-mount.nix # keep /nix/store writable: ro default breaks the root daemon
     ./system/secrets.nix # agenix (system side; user side: ./system/hm-secrets.nix via HM)
     ./system/boot.nix # systemd-boot, kernel, sensor modules
     ./system/memory.nix # zram swap, reclaim sysctls, desktop memory protection
