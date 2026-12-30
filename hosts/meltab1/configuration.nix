@@ -1,7 +1,8 @@
 # MelTab1 host entry point (Surface Pro 11 OLED, Snapdragon X1E80100, aarch64).
 # Plan + install runbook: ../../docs/meltab1-migration.md
-# Home-manager is deliberately NOT wired up here: the standalone tablet-home
-# flake (home-manager switch --flake) owns ~/.config until Phase 4 convergence.
+# Home-manager is wired up here (Phase 4 convergence): melody's home is
+# ./home.nix + the shared opencode + agenix modules, same pattern as
+# ../mellaptop5/. The old standalone tablet-home flake (Arch-era) is retired.
 {
   config,
   inputs,
@@ -12,6 +13,8 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/hardware/surface-pro-11.nix
+    ../../modules/programs/git/git.nix # /etc/gitconfig (Melody + gh credential helper)
+    ../../modules/programs/gh.nix # systemwide gh (auth = ~/.config/gh, never Nix-managed)
   ]
   # TEMPORARY bootstrap WiFi profile — deliberately UNTRACKED (see .gitignore):
   # lives only on the tablet itself, other machines eval fine without it.
@@ -80,10 +83,31 @@
   services.desktopManager.plasma6.enable = true;
   security.pam.services.melody.kwallet.enable = true;
 
-  # TODO later phases: agenix identity (`age.identityPaths =
-  # [ "/etc/age/MelTab1.key" ]` + secrets.nix recipient dance), the opencode
-  # HM module (m2.opencode.host = "tablet" — already consumed by tablet-home
-  # today; revisit at HM convergence), fwupd, power-profiles-daemon.
+  # Home-manager for melody (replaces the standalone tablet-home flake).
+  # useGlobalPkgs: HM builds against the system's aarch64 pkgs, no second
+  # nixpkgs copy; useUserPackages: HM's user env lands in the system profile,
+  # so `nixos-rebuild switch` owns ~/.config in one shot.
+  home-manager = {
+    useGlobalPkgs = true;
+    useUserPackages = true;
+    sharedModules = [ inputs.agenix.homeManagerModules.age ];
+    users.melody.imports = [
+      ./home.nix
+      # the shared generated ~/.config/opencode (desktop / tablet / wsl — same
+      # source, host picked below). The tablet builds nixpkgs' opencode
+      # (m2.opencode.package default): the upstream-flake build in
+      # modules/llm/opencode/package.nix is x86_64-only here (opencodePkgs).
+      ../../modules/llm/opencode/hm-module.nix
+      ../../modules/system/hm-secrets.nix # agenix: ~/.config/opencode/secrets/*
+    ];
+  };
+
+  home-manager.users.melody.m2.opencode.host = "tablet";
+
+  # TODO later phases: system agenix identity (`age.identityPaths =
+  # [ "/etc/age/MelTab1.key" ]` + secrets.nix recipient dance — only needed
+  # for root-owned secrets; melody's HM secrets use ~/.config/age/keys.txt,
+  # see ./home.nix), fwupd, power-profiles-daemon.
 
   # Do NOT bump this on upgrades; it pins stateful defaults to the install release.
   system.stateVersion = "26.11";

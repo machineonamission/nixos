@@ -59,10 +59,10 @@
     # main into the fork's main, or this silently pins a fork-only tree.
     # Switch back (once merged upstream) by swapping the two url lines:
     # rama = { url = "github:ruriww/llama.cpp?ref=main"; flake = false; };
-#    rama = {
-#      url = "github:machineonamission/llama.cpp?ref=main";
-#      flake = false;
-#    };
+    #    rama = {
+    #      url = "github:machineonamission/llama.cpp?ref=main";
+    #      flake = false;
+    #    };
     # Discord Phoenix + Sunbird (client mod) from Kalkaro's standalone flake:
     # packages.x86_64-linux.sunbird bundles the Phoenix distro with the pinned
     # Sunbird libphoenix loader + desktop entry. The upstream sunbird flake
@@ -165,19 +165,21 @@
 
       # MelTab1: Surface Pro 11 OLED (Snapdragon X1E80100, aarch64). Boots a
       # turbineBMW sp11 kernel (modules/hardware/surface-pro-11.nix); HM is
-      # NOT wired up — the standalone tablet-home flake owns ~/.config until
-      # Phase 4 (see docs/meltab1-migration.md).
+      # wired up here (Phase 4 — the old standalone tablet-home flake is
+      # retired; see hosts/meltab1/home.nix).
       nixosConfigurations.MelTab1 = mkSystem {
         system = "aarch64-linux";
-        modules = [ ./hosts/meltab1/configuration.nix ];
+        modules = [
+          ./hosts/meltab1/configuration.nix
+          inputs.home-manager.nixosModules.home-manager
+        ];
       };
 
-      # MelTab1 (Surface, Arch + occamy): consumes this repo from its own
-      # standalone home-manager flake (~/Projects/tablet-home). It builds the
-      # same generated ~/.config/opencode by importing this module:
+      # Any future host that isn't NixOS (like the tablet before the NixOS
+      # install, or a phone) can consume the same opencode module from its own
+      # standalone home-manager flake:
       #   programs/imports = [ inputs.m2.homeManagerModules.opencode ]
       #   m2.opencode.host = "tablet"; (+ package from its own inputs)
-      # Same for any future host that isn't NixOS.
       homeManagerModules.opencode = ./modules/llm/opencode/hm-module.nix;
       homeManagerModules.default = self.homeManagerModules.opencode;
     };
