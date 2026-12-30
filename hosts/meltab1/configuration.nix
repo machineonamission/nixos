@@ -5,14 +5,18 @@
 {
   config,
   inputs,
+  lib,
   ...
 }:
 {
   imports = [
     ./hardware-configuration.nix
-    ./wifi.nix # TEMPORARY bootstrap wifi — unimport + delete before committing
     ../../modules/hardware/surface-pro-11.nix
-  ];
+  ]
+  # TEMPORARY bootstrap WiFi profile — deliberately UNTRACKED (see .gitignore):
+  # lives only on the tablet itself, other machines eval fine without it.
+  # Never commit it (contains the PSK); replaced by agenix in Phase 2.
+  ++ lib.optional (builtins.pathExists ./wifi.nix) ./wifi.nix;
 
   hardware.surfacePro11.enable = true;
 
@@ -68,7 +72,10 @@
   # Phase 1.5 — desktop session (see plan): SDDM (Wayland) + Plasma 6. The
   # desktop's modules/desktop/plasma.nix is nvidia/x86-flavoured, so the
   # tablet gets its own minimal variant here instead:
-  services.displayManager.sddm = { enable = true; wayland.enable = true; };
+  services.displayManager.sddm = {
+    enable = true;
+    wayland.enable = true;
+  };
   services.displayManager.defaultSession = "plasma";
   services.desktopManager.plasma6.enable = true;
   security.pam.services.melody.kwallet.enable = true;
