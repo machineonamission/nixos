@@ -5,6 +5,44 @@ user-swapped 931 GB NVMe). Currently Arch Linux (Ports) + turbineBMW's
 SP11 kernel stack. Target: this flake, `nixosConfigurations.MelTab1`,
 mirroring the desktop settings as far as the hardware allows.
 
+## Status snapshot (2026-12-30)
+
+**Gen-4 is live and fully NixOS-managed** — boots to Plasma, WiFi/BT/touch/pen
+work, headless SSH works, and hardware.surfacePro11 comes from the public
+flake `github:machineonamission/nixos-surface-pro-11` (kernel/boot/audio/face
+modules; private non-redistributable blobs via the `sp11-fw` input).
+
+Done since install: Gen-3/4 boot fixes (tcsrcc initrd modules — see
+`modules/hardware/surface-pro-11.nix` comment), audio fully verified (UCM
+overlay + wireplumber no-suspend + Dolby filter-chain → `surface_pro_11_speakers`
+is the default sink, mic works), face unlock stack live (facelock daemon +
+ONNX models + IR device symlink + PAM `kde-face` + kscreenlockerrc
+`[Authenticators] Face=true` seeded via HM).
+
+Open items:
+- **Face enrollment** — needs Melody present:
+  `sudo /nix/store/<hash>-facelock-*/bin/facelock enroll --user melody --label primary`
+  (`facelock status` otherwise all-green).
+- **Video decode (IRIS)** — designed + implemented in the flake repo
+  (CONFIG_VIDEO_QCOM_IRIS=m + `sp11-iris-video` DT overlay +
+  `docs/video-decode.md`); blocked on `qcvss8380.mbn` (extract from the MS
+  MSI `SurfacePro11_ARM_Win11_26100_26.094.41119.0`, sha256
+  `c214e486ea667d09766e5dbbd56442f40b6bff689dd910365c6a015a62a68c9a` —
+  same MSI also carries `CAMERA_ICP.mbn` for the camera phase). Then bump
+  `surface-pro-11` + `sp11-fw`, kernel rebuild (~1–2 h native), verify with
+  `v4l2-ctl --list-devices`.
+- **Camera** — qualcomm-isp runtime + libcamera fork port (Arch PKGBUILDs in
+  `~/Projects/tablet-home` / omarchy repo; needs the MSI's ICP blob +
+  prosnscfgcrd tuning assets).
+- **KWallet** — login password changed post-install; the gh refreshable token
+  is stuck in the old `meltab123`-era wallet (backup at
+  `~/Backups/kwalletd-meltab123-era-2026-12-30.tar.gz`). Either re-key via
+  kwalletmanager5 (old password `meltab123`) or delete the wallet +
+  `gh auth login` fresh.
+- **Ears-on audio loudness check** by Melody.
+- Store-ownership footnote under Operational notes bit us once (NM plugin
+  owner check) — use plain `sudo nixos-rebuild switch` on the running tablet.
+
 ## Decisions (2026-12-21)
 
 | Topic | Choice | Why |
@@ -50,9 +88,9 @@ mirroring the desktop settings as far as the hardware allows.
 ## Phases
 
 - [x] **Phase 0** — research + this plan + branch scaffold (kernel/firmware/boot module, host config, flake plumbing).
-- [ ] **Phase 1 — boots + desktop + core HW**: install (runbook below), Plasma 6/SDDM Wayland (import `modules/desktop/plasma.nix` pieces minus nvidia), WiFi/BT, touch/pen via `services.iptsd`, suspend, fonts; SSH in and iterate.
-- [ ] **Phase 1.5 — audio**: pipeWire + UCM (`MICROSOFT-Surface-Pro-11.conf` — check if pinned nixpkgs alsa-ucm-conf ships it, else overlay the rootfs ucm2 files), wireplumber `session.suspend-timeout-seconds=0` drop-in (WSA884x silent-playback bug), loud filter-chain (`userspace/audio/X1E80100-Microsoft-Surface-Pro-11.m4` → pipewire filter-chain, needs swh-plugins).
-- [ ] **Phase 2 — sensors/ISP/face**: `sp11-sensors` (ALS via hexagonrpc — needs `qualcomm-isp` runtime builds: PKGBUILDs exist, port to packages), cameras via libcamera fork (private fork + patches — decide later), facelock + IR cam + PAM, charge-limit + flex-keyboard + power-profiles-daemon cpufreq patch (`userspace/power-profiles-daemon/0001-sp11-use-platform-profile-class.patch`).
+- [x] **Phase 1 — boots + desktop + core HW**: Gen-4 live (see status snapshot). Plasma 6/SDDM Wayland, WiFi/BT, touch/pen (`iptsd`), suspend, fonts, headless SSH — all working.
+- [x] **Phase 1.5 — audio**: done + verified (UCM overlay pkg via `ALSA_CONFIG_UCM2`, wireplumber no-suspend, filter-chain; default sink `surface_pro_11_speakers`). Ears-on loudness check pending.
+- [ ] **Phase 2 — sensors/ISP/face**: face unlock **done** (facelock packaged in the flake repo; enrollment pending). Cameras via libcamera fork + qualcomm-isp runtime — pending MSI blob extraction. `sp11-sensors` (ALS via hexagonrpc), charge-limit + flex-keyboard + power-profiles-daemon patch — pending.
 - [ ] **Phase 3 — apps**: FEX-Emu (package? not in nixpkgs — port `pkgbuilds/fex-emu-wine` + upstream CMake build), native arm64 Steam (Steam Frame client + Proton ARM64; `arch/pkgbuilds/steam-arm64` PKGBUILD to port), Affinity under wine-proton (compat/wine-apps is x86 — needs rework for binfmt+FEX).
 - [ ] **Phase 4 — polish**: banding fix (`sp11-fix-banding`, remodeset 120→60→120 at autostart), ksystemstats Adreno patch, Plasma Keyboard layout + ydotool, HM convergence, agenix, fwupd for firmware updates.
 
@@ -126,6 +164,12 @@ efivar is stale — `efibootmgr -b 0004 -B` while in the live system.)
 
 ## Reference sources (maintained)
 
+- `github:machineonamission/nixos-surface-pro-11` (local:
+  `~/Projects/nixos-surface-pro-11`) — **this machine's own flake**: sp11
+  kernel/boot/audio/face modules + `docs/video-decode.md`. `docs/` there is
+  where deep-dive analyses live.
+- `github:dwhinham/linux-sp11` — Arch SP11 kernel (v7.3.4 branch); its
+  cff543312f IRIS DT-enable commit is the proven video-decode recipe.
 - `github:turbineBMW/surface-pro-11-linux` — kernel port, rootfs units, UCM, audio m4,
   firmware manifests, `scripts/install.sh` (cmdline + enabled units), docs/BLUETOOTH.md.
 - `github:turbineBMW/surface-pro-11-omarchy` — what the tablet runs today (binary pkgs:
