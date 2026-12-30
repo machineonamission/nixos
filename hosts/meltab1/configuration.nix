@@ -35,6 +35,7 @@
   nixpkgs.overlays = [ inputs.surface-pro-11.overlays.default ];
 
   hardware.surfacePro11.enable = true;
+  hardware.surfacePro11.faceUnlock.enable = true; # facelock + IR camera (see nixos-surface-pro-11/modules/face.nix)
 
   # The non-redistributable Denali blobs live in the PRIVATE sp11-fw input
   # (byte-identical to the proven-good live install; see flake.nix +

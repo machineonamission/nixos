@@ -255,11 +255,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798617416,
-        "narHash": "sha256-CaPnqThmBSxoxt7OtBV+mPUNqFE51wRcsQwz20f9W3M=",
+        "lastModified": 1798624083,
+        "narHash": "sha256-FWIRUshqUSZc0oue0+KzFcuX8duKO1UKTz4nFPtQtnk=",
         "owner": "machineonamission",
         "repo": "nixos-surface-pro-11",
-        "rev": "f580f7ff82b19afa5d9b9dda6c468e0e09e7548d",
+        "rev": "bbff5e02d1f7b71dd07818c965b7e15be8f290b1",
         "type": "github"
       },
       "original": {
