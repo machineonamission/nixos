@@ -19,6 +19,7 @@
     btop
     eza
     fd
+    firefox # the Plasma session's browser (aarch64 is supported upstream)
     fzf
     just
     ripgrep
