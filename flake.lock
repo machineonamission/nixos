@@ -222,11 +222,11 @@
     "rama": {
       "flake": false,
       "locked": {
-        "lastModified": 1798564402,
-        "narHash": "sha256-m3i3KMruRnm8AUYb9RLHLaWjSxvAaQWGt4A9SaRgO9U=",
+        "lastModified": 1798591758,
+        "narHash": "sha256-1KqzQNqFI0+zEhmerZIyu3rTktUhz6sRgQ3SjnWzEj8=",
         "owner": "ruriww",
         "repo": "llama.cpp",
-        "rev": "f859a578708394c452bb8f327ffae446bed1fed9",
+        "rev": "f668dd2d3ffe80de7f5f4913f3e3f58abc74e253",
         "type": "github"
       },
       "original": {
