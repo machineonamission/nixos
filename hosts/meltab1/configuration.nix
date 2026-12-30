@@ -14,6 +14,14 @@
   imports = [
     ./hardware-configuration.nix
     inputs.surface-pro-11.nixosModules.default # kernel/boot/audio (github:machineonamission/nixos-surface-pro-11)
+    # Shared modules ported from the desktop set (all host-agnostic):
+    ../../modules/system/locale.nix # tz America/Chicago, en_US.UTF-8
+    ../../modules/system/avahi.nix # mDNS: MelTab1.local + _ssh._tcp
+    ../../modules/system/fonts.nix # atkinson-hyperlegible + noto, fontconfig tuning
+    ../../modules/hardware/bluetooth.nix # on, not powered at boot
+    ../../modules/hardware/storage.nix # fuse userAllowOther, partition-manager, udisks polkit (ntfs3=m in the sp11 kernel)
+    ../../modules/programs/cli-tools.nix # jq/rg/fd/nixfmt/age/... (rar auto-skipped: x86_64-only)
+    ../../modules/desktop/flatpak.nix # flatpak + xdg portals + kde portal (meldesktop.desktop `or true` here)
     ../../modules/programs/git/git.nix # /etc/gitconfig (Melody + gh credential helper)
     ../../modules/programs/gh.nix # systemwide gh (auth = ~/.config/gh, never Nix-managed)
     ../../modules/system/nh.nix # nh os/clean; flake = ~/nixos (same path here)
@@ -97,6 +105,10 @@
   services.displayManager.defaultSession = "plasma";
   services.desktopManager.plasma6.enable = true;
   security.pam.services.melody.kwallet.enable = true;
+
+  # From the desktop's programs/apps.nix, ARM-relevant subset only (steam is
+  # x86_64-only, firefox ships via HM, onedrive isn't wanted here).
+  programs.kdeconnect.enable = true;
 
   # Home-manager for melody (replaces the standalone tablet-home flake).
   # useGlobalPkgs: HM builds against the system's aarch64 pkgs, no second
