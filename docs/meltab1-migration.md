@@ -86,6 +86,23 @@ Rollback safety: keep the Arch NVMe install? **No — the disk gets repartitione
 Keep the live ISO + this flake + age keys instead. (`Boot0004 Windows Boot Manager`
 efivar is stale — `efibootmgr -b 0004 -B` while in the live system.)
 
+## Operational notes (running system)
+
+- **Store ownership**: nix builds run as `melody` with `NIX_CONFIG='sandbox = false'`
+  (the ISO/chroot recovery recipe) register store paths owned by `melody:1000`.
+  That bit us on Gen-4: NetworkManager 1.58 loads the wifi device plugin at runtime
+  and refuses any `.so` not owned by root ("file has invalid owner (should be root)"
+  in `journalctl -u NetworkManager`) → `nmcli` shows the interface as
+  `plugin missing` and Wi-Fi is dead despite healthy ath12k/firmware. Fix on a
+  running system: `mount -o remount,rw /nix/store && chown -Rh root:root /nix/store &&
+  systemctl restart NetworkManager && mount -o remount,ro /nix/store` (the ro remount
+  may EBUSY; the next boot is ro again regardless). Going forward on the running
+  tablet use plain `sudo nixos-rebuild switch --flake .#MelTab1` (root, sandboxed);
+  the sandbox=false dance is only for the ISO env.
+- `hosts/meltab1/wifi.nix` is a TEMPORARY bootstrap profile with the MelWiFi PSK in
+  the clear — it got committed once (73ecefc, public repo). Rotate the PSK, keep the
+  file git-excluded, and replace with agenix in Phase 2.
+
 ## Open questions / risks
 
 - `manualConfig` + their config: nixpkgs' kernel-common patches/flags may bump symbols
