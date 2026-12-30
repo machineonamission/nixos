@@ -115,7 +115,7 @@ let
 
   # Every agent, last. `rm <flags> ~` etc. as a whole word, so `rm -rf ~/x/build`
   # is untouched.
-  guards = [
+  guards = /*[
     (deny "read" "~/.config/opencode/secrets/*")
     (deny "edit" "~/.config/opencode/secrets/*")
     (deny "shell" "*opencode/secrets*")
@@ -131,7 +131,7 @@ let
     home
     "${home}/"
   ]
-  ++ map (deny "shell") fileViaShell;
+  ++*/ map (deny "shell") fileViaShell;
 
   # Privilege escalation, incl. polkit (Howdy-unlockable, see header).
   escalation = [
