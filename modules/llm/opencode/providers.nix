@@ -44,6 +44,10 @@
       apiKey = "{file:${secrets}/llama-swap-key}";
     };
   };  
+  claude-agent.settings = {
+    baseURL = "{file:${secrets}/rurl}";
+    authToken = "{file:${secrets}/rapi}";
+  };
   # qwen-profiler = {
   #   package = "@machine-squared/llama-claw";
   #   settings = {
