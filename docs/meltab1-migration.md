@@ -1,47 +1,46 @@
 # MelTab1 → NixOS migration plan
 
 Surface Pro 11 (OLED, Snapdragon X Elite **X1E80100**, aarch64, 16 GB RAM,
-user-swapped 931 GB NVMe). Currently Arch Linux (Ports) + turbineBMW's
+user-swapped 931 GB NVMe). Was Arch Linux (Ports) + turbineBMW's
 SP11 kernel stack. Target: this flake, `nixosConfigurations.MelTab1`,
 mirroring the desktop settings as far as the hardware allows.
 
-## Status snapshot (2026-12-30)
+## Status snapshot (2026-12-31)
 
-**Gen-4 is live and fully NixOS-managed** — boots to Plasma, WiFi/BT/touch/pen
-work, headless SSH works, and hardware.surfacePro11 comes from the public
-flake `github:machineonamission/nixos-surface-pro-11` (kernel/boot/audio/face
-modules; private non-redistributable blobs via the `sp11-fw` input).
+NixOS-managed and booting to Plasma; Wi-Fi, Bluetooth, touch/pen and SSH work.
+Everything SP11-specific comes from the public flake
+`github:machineonamission/nixos-surface-pro-11` (kernel, boot, audio, cameras,
+face unlock). Only the non-redistributable firmware stays private (`sp11-fw`).
 
-Done since install: Gen-3/4 boot fixes (tcsrcc initrd modules — see
-`modules/hardware/surface-pro-11.nix` comment), audio fully verified (UCM
-overlay + wireplumber no-suspend + Dolby filter-chain → `surface_pro_11_speakers`
-is the default sink, mic works), face unlock stack live (facelock daemon +
-ONNX models + IR device symlink + PAM `kde-face` + kscreenlockerrc
-`[Authenticators] Face=true` seeded via HM).
+The `works` branch was a detour: the pre-extraction module plus the
+black-screen fix. That fix now lives in the SP11 flake, so `meltab1` replaces
+`works`.
 
-Open items:
-- **Face enrollment** — needs Melody present:
-  `sudo /nix/store/<hash>-facelock-*/bin/facelock enroll --user melody --label primary`
-  (`facelock status` otherwise all-green).
-- **Video decode (IRIS)** — designed + implemented in the flake repo
-  (CONFIG_VIDEO_QCOM_IRIS=m + `sp11-iris-video` DT overlay +
-  `docs/video-decode.md`); blocked on `qcvss8380.mbn` (extract from the MS
-  MSI `SurfacePro11_ARM_Win11_26100_26.094.41119.0`, sha256
-  `c214e486ea667d09766e5dbbd56442f40b6bff689dd910365c6a015a62a68c9a` —
-  same MSI also carries `CAMERA_ICP.mbn` for the camera phase). Then bump
-  `surface-pro-11` + `sp11-fw`, kernel rebuild (~1–2 h native), verify with
-  `v4l2-ctl --list-devices`.
-- **Camera** — qualcomm-isp runtime + libcamera fork port (Arch PKGBUILDs in
-  `~/Projects/tablet-home` / omarchy repo; needs the MSI's ICP blob +
-  prosnscfgcrd tuning assets).
-- **KWallet** — login password changed post-install; the gh refreshable token
-  is stuck in the old `meltab123`-era wallet (backup at
-  `~/Backups/kwalletd-meltab123-era-2026-12-30.tar.gz`). Either re-key via
-  kwalletmanager5 (old password `meltab123`) or delete the wallet +
-  `gh auth login` fresh.
-- **Ears-on audio loudness check** by Melody.
-- Store-ownership footnote under Operational notes bit us once (NM plugin
-  owner check) — use plain `sudo nixos-rebuild switch` on the running tablet.
+| Area | State |
+| --- | --- |
+| Black screen at boot | Fixed, booted on `works`: the GPU's IOMMU raced `gpucc` loading against the deferred probe timeout. `gpucc` is now in the initrd and the timeout is 60 s |
+| Audio | Verified live 2026-12-30. Added since, not tested yet: the speaker no-suspend rule (documented before but never shipped) and rtkit |
+| Cameras | Front and rear stream at 720p30 through libcamera's software ISP. The IMX681 patch was tested with `cam`; the PipeWire side needs the new generation. The hardware ISP is optional, not a blocker |
+| Video decode (IRIS) | Kernel module, device tree overlay and `qcvss8380.mbn` in place, needs a boot to test. The first version of the overlay was silently skipped by nixpkgs |
+| Face unlock | Daemon and lock screen wiring done, enrollment pending |
+| KWallet | Works, holds the current `gh` login |
+
+After switching to a `meltab1` generation **and rebooting**:
+
+1. `v4l2-ctl --list-devices` lists the Iris decoder and encoder
+   (`nix shell nixpkgs#v4l-utils`); `journalctl -k -b | grep -i iris` is clean.
+2. `wpctl status`: sink "Internal speakers", front and back camera, no
+   `vd55g0`. Listen for playback coming back after ~10 s of silence.
+3. `sudo facelock enroll --user melody --label primary`, then lock the screen.
+4. If KWallet asks for a password right after login, its password differs from
+   the login password: change it in KWalletManager.
+
+Black screen but SSH works:
+`journalctl -k -b | grep -E '3da0000.iommu|adreno'`.
+
+Still open: ambient light sensor, charge limit, Flex Keyboard pairing,
+hardware camera ISP, merging `main` (107 commits, conflicts in `.gitignore`,
+`flake.nix`, `flake.lock` and the opencode permissions/settings).
 
 ## Decisions (2026-12-21)
 
@@ -55,7 +54,7 @@ Open items:
 | Home-manager | Phase 1: none on the NixOS side; keep the standalone `tablet-home` HM flake (`home-manager switch --flake`). Convergence onto `home/melody.nix` is a later phase | two HM sources cannot own `~/.config` at once; tablet-home works unchanged under NixOS |
 | agenix | deferred (Phase 2): add `MelTab1` recipient per README dance, `age.identityPaths = [ "/etc/age/MelTab1.key" ]` | no secrets needed for Phase 1 |
 
-## Kernel recipe (all hashes pinned in `modules/hardware/surface-pro-11.nix`)
+## Kernel recipe (all hashes pinned in the SP11 flake's `overlay.nix`)
 
 - base: `https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/snapshot/548e7bcd0c54...` (7.3 merge-window snapshot, self-reports 7.2.0)
 - patch: `github:turbineBMW/surface-pro-11-linux` (flake=false input) → `kernel/port-7.3/sp11-port-7.3.patch` (end-state diff vs the base, 41 commits, applies cleanly)
@@ -70,6 +69,7 @@ Open items:
 | --- | --- |
 | `qcom/x1e80100/microsoft/qcdxkmsuc8380.mbn` (GPU secure fw) | private mirror `machineonamission/sp11-firmware` — bytes from the live install |
 | `qcom/x1e80100/microsoft/Denali/{adsp_dtb,cdsp_dtb}.mbn`, `qcadsp8380.mbn`, `qccdsp8380.mbn` | same (private flake input `sp11-fw`, netrc token required) |
+| `qcom/x1e80100/microsoft/Denali/qcvss8380.mbn` (video codec) | same repo; from Microsoft's MSI `SurfacePro11_ARM_Win11_26100_26.094.41119.0` (sha256 `8b299016…`, details in its README) |
 | `qcom/x1e80100/X1E80100-Microsoft-Surface-Pro-11-tplg.bin` (AudioReach; missed linux-firmware v1.0.4 cut) | built from `github:linux-msm/audioreach-topology` with cmake+alsatplg+m4 |
 | `ath12k/WCN7850/hw2.0/board.bin` (WiFi7 board config) | bdencoder-extracted from `linux-firmware` board-2.bin |
 | everything else (ath12k fw, turnip GPU fw, …) | `hardware.enableRedistributableFirmware` |
@@ -90,7 +90,7 @@ Open items:
 - [x] **Phase 0** — research + this plan + branch scaffold (kernel/firmware/boot module, host config, flake plumbing).
 - [x] **Phase 1 — boots + desktop + core HW**: Gen-4 live (see status snapshot). Plasma 6/SDDM Wayland, WiFi/BT, touch/pen (`iptsd`), suspend, fonts, headless SSH — all working.
 - [x] **Phase 1.5 — audio**: done + verified (UCM overlay pkg via `ALSA_CONFIG_UCM2`, wireplumber no-suspend, filter-chain; default sink `surface_pro_11_speakers`). Ears-on loudness check pending.
-- [ ] **Phase 2 — sensors/ISP/face**: face unlock **done** (facelock packaged in the flake repo; enrollment pending). Cameras via libcamera fork + qualcomm-isp runtime — pending MSI blob extraction. `sp11-sensors` (ALS via hexagonrpc), charge-limit + flex-keyboard + power-profiles-daemon patch — pending.
+- [ ] **Phase 2 — sensors/ISP/face**: face unlock **done** (facelock packaged in the flake repo; enrollment pending). Cameras **done** via the software ISP (SP11 flake `modules/camera.nix`); the hardware ISP needs `camss-icp` kernel patches, `CAMERA_ICP.mbn` and Windows tuning data. `sp11-sensors` (ALS via hexagonrpc), charge-limit + flex-keyboard + power-profiles-daemon patch — pending.
 - [ ] **Phase 3 — apps**: FEX-Emu (package? not in nixpkgs — port `pkgbuilds/fex-emu-wine` + upstream CMake build), native arm64 Steam (Steam Frame client + Proton ARM64; `arch/pkgbuilds/steam-arm64` PKGBUILD to port), Affinity under wine-proton (compat/wine-apps is x86 — needs rework for binfmt+FEX).
 - [ ] **Phase 4 — polish**: banding fix (`sp11-fix-banding`, remodeset 120→60→120 at autostart), ksystemstats Adreno patch, Plasma Keyboard layout + ydotool, HM convergence, agenix, fwupd for firmware updates.
 

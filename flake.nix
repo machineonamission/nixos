@@ -83,19 +83,19 @@
     # kernel/port-7.3/{config,sp11-port-7.3.patch}, rootfs services + udev,
     # audio UCM/filter-chain sources, firmware manifests. Source-only, MIT;
     # bump with `nix flake update sp11-linux` (full kernel rebuild).
-    # See modules/hardware/surface-pro-11.nix + docs/meltab1-migration.md.
+    # Consumed by the surface-pro-11 input below; see docs/meltab1-migration.md.
     sp11-linux = {
       url = "github:turbineBMW/surface-pro-11-linux";
       flake = false;
     };
-    # PRIVATE (netrc token required, see README): the five non-redistributable
-    # Denali firmware blobs, byte-identical to the live MelTab1 install.
+    # PRIVATE (netrc token required, see README): the non-redistributable
+    # Denali firmware blobs (GPU, DSPs, video codec).
     sp11-fw = {
       url = "github:machineonamission/sp11-firmware";
       flake = false;
     };
-    # SP11 NixOS module (kernel + boot + audio), extracted from this repo for
-    # reuse (2026-12-30). We keep our own sp11-linux/sp11-fw inputs and make
+    # SP11 NixOS modules (kernel, boot, audio, cameras, face unlock), extracted
+    # from this repo for reuse (2026-12-30). We keep our own sp11-linux/sp11-fw inputs and make
     # the module follow them: one lock, one kernel store path, and the private
     # firmware never leaves this repo. Local dev: add
     #   --override-input surface-pro-11 path:/home/melody/Projects/nixos-surface-pro-11
@@ -175,7 +175,7 @@
       };
 
       # MelTab1: Surface Pro 11 OLED (Snapdragon X1E80100, aarch64). Boots a
-      # turbineBMW sp11 kernel (modules/hardware/surface-pro-11.nix); HM is
+      # turbineBMW sp11 kernel (the surface-pro-11 input); HM is
       # wired up here (Phase 4 — the old standalone tablet-home flake is
       # retired; see hosts/meltab1/home.nix).
       nixosConfigurations.MelTab1 = mkSystem {

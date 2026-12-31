@@ -13,7 +13,7 @@
 {
   imports = [
     ./hardware-configuration.nix
-    inputs.surface-pro-11.nixosModules.default # kernel/boot/audio (github:machineonamission/nixos-surface-pro-11)
+    inputs.surface-pro-11.nixosModules.default # kernel/boot/audio/cameras/face (github:machineonamission/nixos-surface-pro-11)
     # Shared modules ported from the desktop set (all host-agnostic):
     ../../modules/system/locale.nix # tz America/Chicago, en_US.UTF-8
     ../../modules/system/avahi.nix # mDNS: MelTab1.local + _ssh._tcp
