@@ -2,12 +2,12 @@
 #   1. the config JSON schema home-manager validates against,
 #   2. the version set to the clean tag (the desktop app compares it exactly),
 #   3. the M² git identity on both launchers,
-#   4. two corrected fetch hashes; delete them once upstream's nix/hashes.json is right.
+#   4. aws-lc for the desktop app; delete it once anomalyco/opencode#77587 is in the tag.
 # A plain function: ./default.nix uses both packages, hosts/mellaptop5/ only the CLI.
 {
   opencodePkgs,
-  opencodeSrc,
-  system,
+  # From the opencode input's own nixpkgs; only the desktop app needs it.
+  aws-lc ? throw "opencode/package.nix: opencode-desktop needs aws-lc",
 }:
 let
   # The GitHub App's noreply address, so GitHub credits the bot account.
@@ -39,29 +39,7 @@ let
   # Upstream's version is "<tag>+<shortrev>" (node_modules.nix appends self.rev).
   version = builtins.head (builtins.match "([^+]*)[+]?.*" opencodePkgs.opencode.version);
 
-  # Cargo.lock pins a newer rune rev than the one upstream's hashes.json lists.
-  upstreamHashes = builtins.fromJSON (builtins.readFile (opencodeSrc + /nix/hashes.json));
-  desktopHashes = upstreamHashes.desktop // {
-    cargoGit = (upstreamHashes.desktop.cargoGit or { }) // {
-      "https://github.com/anomalyco/rune#591bc516d500b169855c176a50eab40f38c11dec" =
-        "sha256-uohehumJeJS1fUV3nCdQYwJjmxa/8ZgfVw/RaGyNfJ0=";
-    };
-  };
-
-  # v2.6.7 ships a wrong x86_64 hash; the real one is v2.6.6's (same install tree).
-  nodeModulesHashes = {
-    x86_64-linux = "sha256-sEpEq1jjM71fbwWG5+zAj7if8V97k7hrPAZiTOAGBcA=";
-  };
-  nodeModules = opencodePkgs.opencode.node_modules.override (
-    if nodeModulesHashes ? ${system} then
-      {
-        hash = nodeModulesHashes.${system};
-      }
-    else
-      { }
-  );
-
-  opencode = (opencodePkgs.opencode.override { node_modules = nodeModules; }).overrideAttrs (
+  opencode = opencodePkgs.opencode.overrideAttrs (
     finalAttrs: old: {
       inherit version;
       __intentionallyOverridingVersion = true;
@@ -81,9 +59,11 @@ let
   # Bundles the CLI above, shim included.
   opencode-desktop =
     (opencodePkgs.opencode-desktop.override {
-      inherit opencode desktopHashes;
+      inherit opencode;
     }).overrideAttrs
       (old: {
+        # nixpkgs' cargo hook forces a system AWS-LC, which v2.7.0 doesn't provide (#77584).
+        buildInputs = old.buildInputs ++ [ aws-lc ];
         postFixup = (old.postFixup or "") + identityShim "opencode-desktop";
       });
 in

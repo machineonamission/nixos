@@ -8,12 +8,12 @@
 }:
 let
   # bump: change the tag in flake.nix, then `nix flake update opencode`
-  opencodePkgs = inputs.opencode.packages.${pkgs.stdenv.hostPlatform.system};
+  inherit (pkgs.stdenv.hostPlatform) system;
+  opencodePkgs = inputs.opencode.packages.${system};
   inherit
     (import ./package.nix {
       inherit opencodePkgs;
-      opencodeSrc = inputs.opencode;
-      system = pkgs.stdenv.hostPlatform.system;
+      inherit (inputs.opencode.inputs.nixpkgs.legacyPackages.${system}) aws-lc;
     })
     opencode
     opencode-desktop

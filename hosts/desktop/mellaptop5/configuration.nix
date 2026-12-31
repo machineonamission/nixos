@@ -124,12 +124,7 @@
     # Same build as the desktop's: upstream flake + the M2 git-identity wrapper
     # (modules/llm/opencode/package.nix). Only the CLI; nothing forces the
     # desktop-app attr, so it is never built here.
-    package =
-      (import ../../../modules/llm/opencode/package.nix {
-        inherit opencodePkgs;
-        opencodeSrc = inputs.opencode;
-        system = pkgs.stdenv.hostPlatform.system;
-      }).opencode;
+    package = (import ../../../modules/llm/opencode/package.nix { inherit opencodePkgs; }).opencode;
   };
 
   # agenix: private age key (never in git) for this host — see secrets.nix.
