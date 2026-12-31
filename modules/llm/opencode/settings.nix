@@ -1,28 +1,17 @@
-# settings.nix — the whole opencode.json, as a Nix value.
+# settings.nix: opencode.json as a Nix value.
 #
-# Secrets are NOT in here: this repo is public and the generated file lands in
-# the world-readable /nix/store. OpenCode substitutes `{file:<path>}` (and
-# `{env:VAR}`) in any string when it loads the config (packages/core/src/config/
-# variable.ts — covers provider settings AND plugin options), so values are read
-# from `secrets` at runtime. Those files are agenix-managed
-# (modules/system/hm-secrets.nix) — never hand-written.
+# This repo and the Nix store are public: secrets are `{file:...}` references that
+# OpenCode resolves when it loads the config.
 #
-# `flavor`: "desktop" | "tablet" | "wsl" (set by hm-module.nix from m2.opencode.host).
-# Everything is shared byte-for-byte between machines EXCEPT the references
-# and local plugins listed under `isDesktop` below — the tablet/wsl can't see
-# /etc/nixos or the LLama-GUI checkout, and has no desktop-only local plugin.
-#
-# `version`: the opencode package's version (machines can run different ones:
-# the desktop builds upstream's flake, the tablet nixpkgs'). Keys whose schema
-# changed between versions branch on it, so each machine's config validates.
+#   flavor   desktop | tablet | wsl
+#   version  the machine's opencode version; branch on it when the schema changes
 {
   lib,
   home,
   secrets,
   flavor ? "desktop",
   version,
-  # ffmpeg package for llama-claw's read-audio hook (video/exotic audio ->
-  # 16 kHz WAV); null = fall back to whatever is on PATH.
+  # for llama-claw's read-audio hook, null = from PATH
   ffmpeg ? null,
 }:
 let
@@ -32,7 +21,6 @@ let
   dcpEnabled = true;
 in
 {
-  # Tiered Flash-Next fork at xhigh (20k thinking cap); #high = the 12k-cap variant.
   username = "Melody";
   snapshots = true;
   formatter = true;
@@ -76,17 +64,12 @@ in
     # todo, disable on dcpEnable==false 
     "@tarquinen/opencode-dcp@latest"
   ]
-  # llama-swap/live discovery, provider registration and catalog metadata all
-  # come from the published npm package now: it auto-creates the provider from
-  # `servers.<id>` below, maps caps/limits from the server's `meta.llamaswap`
-  # block (NixOS-side source: modules/llm/llama-swap/helpers.nix `metaFor`),
-  # and its read-audio hook transcodes media Reads for audio-capable models.
+  # discovers the llama-swap models live, with limits from meta.llamaswap
 ++
   [
     {
       package = "@machine-squared/llama-claw@latest";
-      # opencode's process has no ffmpeg on PATH under NixOS; the read-audio
-      # hook needs an absolute store path (llama-claw src/read-audio.ts).
+      # opencode has no ffmpeg on its PATH, hence the store path
       options = {
         matchPackage = "@machine-squared/llama-claw";
         servers = {
@@ -135,10 +118,7 @@ in
   };
    
  
-  # Everything here is shared between machines EXCEPT the two path-based
-  # references at the bottom (desktop checkouts the tablet doesn't have).
-  # Repository references are cloned+cached by OpenCode itself, on each
-  # machine, into ~/.local/share/opencode/repos — same list, same result.
+  # Repositories are cloned by OpenCode itself, on each machine.
   references = {
     opencode-v2 = {
       repository = "anomalyco/opencode";

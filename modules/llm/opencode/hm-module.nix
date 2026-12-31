@@ -1,35 +1,8 @@
-# hm-module.nix — the OpenCode home-manager module, SHARED by every machine:
+# hm-module.nix: the home-manager module that generates ~/.config/opencode on every
+# machine (`m2.opencode.host`: desktop, tablet or wsl). The tablet imports it through
+# the `homeManagerModules.opencode` flake output.
 #
-#   * desktop (MelDesktop3, NixOS): imported via home-manager.users.melody.imports
-#     from ./default.nix (flavor `desktop`, the default -> output byte-identical
-#     to what the old inline block generated).
-#   * tablet (Arch, standalone home-manager): the tablet flake imports this
-#     repo's `homeManagerModules.opencode` flake output. Flavor `tablet`.
-#   * wsl (NixOS on the Windows laptop, ../../hosts/mellaptop5/): flavor `wsl`.
-#
-# The llama-swap provider comes from the published `@machine-squared/llama-claw`
-# npm plugin (settings.nix): live discovery, provider auto-creation, catalog
-# metadata via the server's `meta.llamaswap` block, read-audio interception —
-# no model list is baked into opencode.json anywhere (providers.nix keeps
-# llama-swap out).
-#
-# Everything in ~/.config/opencode that matters is generated here:
-#   opencode.json  — programs.opencode.settings, schema-validated at build time
-#   dcp.jsonc      — plain toJSON of ./dcp.nix
-# Both end up as read-only symlinks into the store. Changing the config means
-# editing Nix and rebuilding (`nixos-rebuild` / `home-manager switch`) — that
-# is the whole point: the tablet cannot drift, because it builds the same file
-# from the same source. Host-local extras (references, local plugins) are the
-# ONLY things that may differ, via `m2.opencode.host`.
-#
-# Secrets are NOT generated: they stay in ~/.config/opencode/secrets/<name>
-# (chmod 600, outside git) and are referenced as {file:...} in settings.nix.
-# Each machine needs its own copy of them.
-#
-#   AGENTS.md, M2-GIT-GITHUB.md — from ./global/ (global instructions for M²)
-#   README.md      — says all of the above, for anyone looking in the dir
-# (Until 2026-11-29 AGENTS.md / M2-GIT-GITHUB.md were hand-edited in the private
-# machineonamission/opencode repo cloned at ~/.config/opencode; that repo is retired.)
+# Secrets are not generated: settings.nix refers to them as {file:...}.
 {
   lib,
   config,
@@ -87,21 +60,13 @@ in
       };
     };
 
-    # Never feed CLAUDE.md to OpenCode: without this it reads CLAUDE.md wherever a dir has
-    # no AGENTS.md, and ~/.claude/CLAUDE.md if the global AGENTS.md is missing
-    # (InstructionDiscovery `claude`, packages/cli/src/server-process.ts). CLAUDE.md is
-    # the long Claude Code doc; AGENTS.md is the slim one for local models.
-    # Only the prompt part: Claude Code skills (~/.claude/skills) stay available.
-    # sessionVariables: shells; systemd.user.sessionVariables: user units (serve.nix)
-    # and the graphical session (desktop app).
+    # Don't fall back to CLAUDE.md where a directory has no AGENTS.md. Skills from
+    # ~/.claude stay available. Set twice: for shells and for user units.
     home.sessionVariables.OPENCODE_DISABLE_CLAUDE_CODE_PROMPT = "1";
     systemd.user.sessionVariables.OPENCODE_DISABLE_CLAUDE_CODE_PROMPT = "1";
 
-    # The instruction files, generated too (they used to be hand-edited in the private
-    # machineonamission/opencode repo cloned here). Edit them in ./global/ and rebuild.
-    # The source is not named AGENTS.md, so OpenCode doesn't load it as a nearby
-    # instruction file when a session works inside this repo. force: replaces the
-    # old real files from the git clone.
+    # Named AGENTS.global.md in the repo, so OpenCode doesn't load it as that
+    # directory's own instructions.
     xdg.configFile."opencode/AGENTS.md" = {
       force = true;
       source = ./global/AGENTS.global.md;

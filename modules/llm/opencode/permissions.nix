@@ -1,58 +1,9 @@
-# permissions.nix — permission rules for every OpenCode agent (v2).
+# permissions.nix: permission rules for every OpenCode agent (v2). Trust by default:
+# without root an agent can only touch $HOME, so the hard blocks are few.
 #
-# Design (2026-12-01): trust by default, minimal hard blocks. The coders are strong
-# and run unattended with dozens of commands per turn, so in Builder everything runs.
-# What makes that safe is NixOS, not patterns: the system is immutable without root
-# (/nix/store, /etc and the boot entries need sudo, every switch is a rollbackable
-# generation), so an unprivileged agent can only touch $HOME (git + OpenCode snapshots).
-# The blocks are therefore:
-#   1. privilege escalation (Builder and below). Howdy face unlock
-#      (hardware/face-unlock.nix) answers sudo AND polkit, so with Melody at the desk
-#      `sudo`, `pkexec`, `run0` and system-level `systemctl` changes would pass
-#      silently. Denied in Builder, ask in System Admin, allowed in NO RESTRICTIONS.
-#   2. `rm -r` of $HOME or / itself (every agent; never in the way of real work).
-#   3. reading/writing the tokens in ~/.config/opencode/secrets (every agent).
-#   4. FILE reads/searches/edits through the shell (every agent, 2026-12-12): cat/bat/
-#      less/more, rg/ag, grep -r (and grep on an explicit path), sed -n / sed -i.
-#      The opencode read/glob/grep/edit tools are permission gated, auto-load AGENTS.md
-#      context and don't do CLI "surgery"; the shell is for RUNNING things. This is
-#      steering, not a boundary: python -c, awk, jq etc. can still read files. The
-#      global AGENTS.md + memory carry the instruction, the deny reminds the model.
-#      Bare pipe filters stay allowed (`cmd | grep x`, `| head`, `| tail`, `| sed s/a/b/`):
-#      each part of a pipeline is judged on its own, so `cat f | grep x` is blocked at
-#      the `cat` part, while `nix build 2>&1 | grep error` is untouched.
-# No other tool-preference rules, no edit locks, git push allowed (M2's own git identity).
-# Modes: Isolated (no fs) < Planner (read-only shell, the rest asks) < Builder <
-# System Admin (+ sudo on ask) < NO RESTRICTIONS.
-#
-# How v2 evaluates (core/src/permission.ts, permission/policy.ts, config/plugin/agent.ts):
-#   * an agent's list = its built-in rules ++ `global` (from every loaded config,
-#     including a project's opencode.json) ++ its own `agents.<id>.permissions`;
-#     the LAST matching rule wins, no match = ask. The built-in base is `* * allow`
-#     (+ ask on *.env reads).
-#   * `*` matches anything INCLUDING `/` and spaces; a trailing ` *` also matches
-#     nothing (`sudo *` matches `sudo`). No literal `*`, no "and not": a later
-#     `allow *foo*` re-allows EVERY command containing foo. read/edit resources inside
-#     the project are RELATIVE, outside it canonical ABSOLUTE (`edit /*` = outside the
-#     project). `~`/`$HOME` are expanded for read/edit/external_directory, NOT shell.
-#   * shell resources are the raw text of EACH part of a compound command, redirects
-#     included (`a | b; c` = three resources, all must pass), so `x && sudo y` is
-#     caught by `sudo *` and no `* sudo *` forms are needed.
-#   * with any shell deny configured, a command the scanner can't parse (eval, dynamic
-#     execution) is refused with "rewrite it without eval".
-#   * an ASK is settled by saved "Allow always" approvals (DB table `permission`, per
-#     project, every agent); a DENY is final.
-#   * subagents run with THEIR agent's rules -> `general` is pinned to Builder's.
-#   * the tool list a model sees is filtered by its policy, and `global` is also
-#     appended to the hidden tool-less title/summary agents (built-in `* * deny`), so
-#     `global` holds denies only.
-#   * a turn's agent is fixed when it starts; a switch applies from the next message.
-#   * the `grep` action's resource is the REGEX, not the path, so the grep TOOL can't be
-#     path-gated (it can search the secrets dir; read/edit/shell guards don't cover it).
-#
-# Built-in `build` (the UI falls back to it when it loses the selection: the
-# 2026-12-01 "vape carts" session silently went M2.2 -> build, and global then asked
-# for every command) and `plan` are hidden and carry Builder / Planner rules.
+# The LAST matching rule wins, no match = ask, a deny is final. `*` also matches `/`
+# and spaces. Each part of a pipeline is judged on its own. Design, evaluation rules
+# and which guards are switched off: AGENTS.md "Permissions".
 { home }:
 let
   inherit (builtins) map concatMap;
@@ -61,11 +12,7 @@ let
   ask = rule "ask";
   deny = rule "deny";
 
-  # File access through the shell (block 4 in the header). Patterns are matched against
-  # each pipeline part separately, and the last match wins, so these (in `guards`) beat
-  # every allow above them, Planner's allowlist and Builder's `allow shell *` included.
-  #
-  # Pure file readers/searchers: denied outright. `cat *` also catches `cat > f <<EOF`.
+  # Shell commands that read or edit files, which the opencode tools should do.
   readers = [ "cat" "bat" "less" "more" "rg" "ag" ];
   # Common prefixes that run another command.
   prefixes = [ "env" "command" "exec" "time" "nice" "xargs" ];
@@ -79,8 +26,7 @@ let
     [ "${c} *" "/*/${c} *" ] # plain and absolute-path (/run/current-system/sw/bin/cat)
     ++ map (p: "${p} ${c} *") prefixes
     ++ viaXargsFind c;
-  # grep: recursive flags (-r, -R, -rn, -ir, ...) or an explicit path operand. A bare
-  # `grep pattern file` can't be told apart from a pipe filter, so that stays allowed.
+  # recursive, or with an explicit path; a bare `grep x file` looks like a filter
   recursiveFlags = concatMap (p: [ "-${p}r*" "-${p}R*" ]) [ "" "i" "n" "I" "E" "l" "H" ];
   grepForms = g:
     map (f: "${g} ${f}") recursiveFlags
@@ -94,8 +40,7 @@ let
       "${g} * ~*"
       "${g} * $HOME*"
     ];
-  # sed: `-n` (the "print lines N-M of a file" idiom) and in-place edits. Plain
-  # `| sed s/a/b/` filters stay allowed.
+  # printing line ranges and in-place edits; `| sed s/a/b/` stays allowed
   sedForms = [
     "sed -n *"
     "sed -i*"
@@ -113,8 +58,7 @@ let
     ++ concatMap grepForms [ "grep" "egrep" "fgrep" ]
     ++*/ sedForms;
 
-  # Every agent, last. `rm <flags> ~` etc. as a whole word, so `rm -rf ~/x/build`
-  # is untouched.
+  # Appended to every agent, so they win.
   guards = /*[
     (deny "read" "~/.config/opencode/secrets/*")
     (deny "edit" "~/.config/opencode/secrets/*")
@@ -133,7 +77,7 @@ let
   ]
   ++*/ map (deny "shell") fileViaShell;
 
-  # Privilege escalation, incl. polkit (Howdy-unlockable, see header).
+  # Including polkit: face unlock answers both, so these could pass unnoticed.
   escalation = [
     "sudo *"
     "doas *"
@@ -170,9 +114,7 @@ let
   ++ map (deny "shell") escalation
   ++ userSystemctl;
 
-  # Planner: read-only commands run, anything else asks (Melody is watching in this
-  # mode). Edits in the project, /tmp and plan files; elsewhere ask. File readers
-  # (cat, rg, ...) are not listed: the opencode tools do that, and `guards` denies them.
+  # Planner: read-only commands run, anything else asks.
   plannerShell = [
     (ask "shell" "*")
   ]

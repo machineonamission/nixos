@@ -1,34 +1,13 @@
-# models.nix — every model, assembled from the family files under the backend
-# folders, keyed by the device group they run on (cpu / vram / igpu).
+# models.nix: every model, assembled from the family files, keyed by the device
+# group it runs on (cpu / vram / igpu).
 #
-#   llama/   plain llama.cpp models (binary from llama-cpp; a `rama = true`
-#            attr only swaps in the fork's binary for a plain llama-server
-#            run, so the family still lives under llama/)
-#     titles.nix        tiny title models
-#     voice.nix         HA voice models
-#     tiel.nix          Tiel Coder 35B A3B
-#     qwen3.8-27b.nix   Qwen3.8-27B VAL-APEX-I-NanoPlus-V3 family + Arete
-#     qwen4.nix         stock Qwen4-35B-A3B
-#     apex.nix          the other APEX-I-NanoPlus coders
-#     gemma.nix         Gemma 4 medical (medgemma, stock + rama twin)
-#     audio.nix         native audio-input models
-#   rama/    the ruriww fork's serve.sh tiered runtime (kind = "tiered")
-#     q38fn.nix         Qwen3.8-Flash-Next (plain slices + tiered variants)
-#     qwen4.nix         Qwen4-35B-A3B tiered
-#     mistral.nix       Mistral 5 Nano (NemoChonk) + DFlash2 variant
+#   llama/   stock llama.cpp
+#   rama/    the ruriww fork's tiered runtime, plus the small Flash-Next slices
 #   strata/  the Strata engine
-#     q38fn.nix         Flash-Next packs (IQ3 repack + NVFP4)
 #
-# Each family file returns { <group> = { <id> = spec; }; }: a model's group
-# comes from where you put it, so models and groups can never drift apart.
-# The attribute name is the model id llama-swap serves, OpenCode lists, and
-# profiles.nix refers to. An id defined in two files fails the build.
-#
-# Add a model: drop a literal into the right family file's group with only the
-# knobs that differ from the defaults documented in presets.nix, and give it
-# `tags` so the profiles in profiles.nix that match on them pick it up
-# automatically. Derived tags (kind, group, mtp, image, nanoplus) are added
-# for you.
+# A family file returns { <group> = { <id> = spec; }; }. To add a model, put a
+# literal into the right file with only the knobs that differ from presets.nix. The
+# `tags` decide which profiles pick it up.
 {
   model,
   valV3,

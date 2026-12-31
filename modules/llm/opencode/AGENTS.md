@@ -22,7 +22,31 @@ They are read-only store symlinks: edit these Nix files and rebuild, never the o
 - `default.nix`: desktop wiring.
 - `serve.nix`: `opencode serve --service` user unit.
 
-Rules:
+## Permissions
+
+How OpenCode v2 evaluates `permissions.nix`:
+
+- Built-in rules, then global ones, then the agent's. The last match wins, no match
+  asks. A deny is final; an ask can be settled by a saved approval.
+- `*` also matches `/` and spaces. A trailing ` *` also matches no arguments at all.
+- Shell rules see the raw text of each part of a compound command. With any shell deny
+  in place, commands that can't be parsed (`eval`) are refused.
+- Paths are relative inside the project and absolute outside. `~` and `$HOME` expand
+  only in read, edit and external_directory rules.
+- The grep tool is matched on its regex, so it can't be limited by path.
+- Subagents use their own agent's rules; `general` is pinned to Builder.
+- Global rules also reach the hidden title and summary agents, so keep them denies only.
+- `build` and `plan` are hidden but still pinned, because the UI falls back to `build`.
+
+Agents, weakest first: Isolated, Planner, Builder (no privilege escalation), System
+Admin (sudo asks), NO RESTRICTIONS.
+
+Most of `guards` and `fileViaShell` is commented out: only the `sed -n` and `sed -i`
+denies are active. The denies for the secrets directory, `rm -r ~` and `cat`/`rg` are
+off, although the agent descriptions still promise them.
+
+## Rules
+
 - Secrets: `{file:~/.config/opencode/secrets/<name>}`, never inline (public repo).
 - Compaction must use the session's own model. Never set a `compaction` agent
   model: another model makes llama-swap evict the coder.

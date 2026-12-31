@@ -1,26 +1,9 @@
-# `opencode serve --service` as a user unit, started with melody's session
-# (every mode; headless autologins on the TTY).
+# `opencode serve --service` as a user unit, in every mode.
 #
-# Service config is DECLARATIVE (it used to be runtime `opencode service set`
-# state, which only survived on one machine): an ExecStartPre script re-applies
-# hostname/port/password from Nix + agenix on every start, and the unit then
-# execs `opencode serve --service`, which reads that state (packages/cli/src/
-# server-process.ts: service mode uses the persisted password, NOT
-# OPENCODE_SERVER_PASSWORD — which is why this isn't HM's programs.opencode.web
-# unit: web.enable runs plain `opencode serve` + env password, and the desktop
-# app would never find it via the channel registration file).
-#
-# hostname 0.0.0.0 + port 4096: opencode.melhome.me (Nginx Proxy Manager on
-# MelServer3) forwards here. The password (agenix: opencode-server-password,
-# {file:...} never in the store) gates it: NPM proxies plain TCP, so without
-# the password anyone holding the URL would own a shell.
-#
-# The old service.json -> service-prod.json symlink hack (2.4.3 era: Electron
-# desktop looked up the default service.json while the prod-channel CLI
-# registered under service-prod.json) is gone: the Rune desktop bakes
-# OPENCODE_RUNE_SERVICE_FILE=service-prod.json at build time (nix/desktop.nix,
-# opencode-kit/src/local_service.rs), so it reads exactly the file this unit's
-# CLI writes.
+# Not home-manager's web.enable: that runs plain `serve`, which the desktop app can't
+# find. Service mode reads hostname, port and password from its own state, so
+# ExecStartPre writes them on every start. opencode.melhome.me proxies here; the
+# password is all that protects it.
 {
   config,
   lib,
@@ -32,8 +15,6 @@ let
   hm = config.home-manager.users.melody;
   opencode = hm.programs.opencode.package;
 
-  # Runs before serve: `opencode service set` writes ~/.local/state/opencode/
-  # service-<channel>.json; serve --service reads it at boot.
   provision = pkgs.writeShellScript "opencode-service-provision" ''
     set -eu
     oc="${opencode}/bin/opencode"
@@ -67,14 +48,7 @@ in
     home-manager.users.melody.systemd.user.services.opencode = {
       Unit = {
         Description = "opencode server";
-        # Home-manager activation restarts a user service when its unit
-        # content or X-Restart-Triggers change. The unit otherwise only
-        # embeds the opencode *package*, so editing settings/dcp/instruction
-        # files swapped the store symlinks but left the running server on the
-        # old config. Listing every generated file the server loads at
-        # startup gives the same restart-on-change NixOS gives llama-swap
-        # (whose unit embeds its generated settings path): edit
-        # modules/llm/opencode/, `nh os switch`, the service restarts.
+        # restart when a generated config file changes, not only the package
         X-Restart-Triggers = [
           "${hm.xdg.configFile."opencode/opencode.json".source}"
           "${hm.xdg.configFile."opencode/dcp.jsonc".source}"
@@ -87,10 +61,8 @@ in
         ExecStartPre = provision;
         ExecStart = "${opencode}/bin/opencode serve --service";
         Restart = "on-failure";
-        # opencode-local-memory embeds with @huggingface/transformers + onnxruntime-node
-        # (CPU-only, never touches llama-swap/VRAM): a prebuilt glibc .so that dlopens
-        # libstdc++.so.6, which NixOS has nowhere the default loader looks. Plugins run
-        # in this process, so the unit's env is what they load libraries with.
+        # opencode-local-memory loads a prebuilt onnxruntime that needs libstdc++;
+        # plugins run in this process
         Environment = [
           "LD_LIBRARY_PATH=${pkgs.stdenv.cc.cc.lib}/lib"
         ]

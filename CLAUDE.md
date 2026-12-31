@@ -130,25 +130,12 @@ target accepts. `flashNext` (presets.nix) is the preset for the Qwen3.8 Flash Mo
 (thinking off by default, 4096-token budget).
 
 ### Tiered model (ruriww fork, `Qwen3.8-Flash-Next-Tiered`)
-Runs the fork's own `serve.sh` unchanged (every flag/MOE_* knob lives there); llama-swap adds
-`--port` plus speed-only local tuning. Optional knobs per model in models.nix (all off by default):
-`env` (MOE_* exported right before serve.sh's `exec`, patched in by helpers.nix tieredServe),
-`args` (extra llama-server flags, last wins), `cpus` (taskset), `cacheRamMiB`. Only speed tuning that
-leaves quality alone is kept (2026-11-29). 2026-11-27 sweep (5070 Ti + 14700K, decode t/s, noise
-~8%): P-cores `0-15` + `-t 8` ~90 vs 82-89 stock (kept); `MOE_DYN_BOOST=2.0` 96-100 but ~+16% mean
-KLD on code (dropped, serve.sh's 1.5 applies). Measured worse/no gain:
-`-t 6` (73), `-t 12`, `--spec-draft-n-max 3` (52), ring cache GB 14/26. Swap: modules/system/memory.nix
-(zram first, swappiness 100, desktop protected by user.slice MemoryLow). Benchmark by copying
-serve.sh, sourcing an overrides file before `exec`, and timing /v1/chat/completions
-(efforts need max_tokens >= cap + 12000, else 400).
-Multi-session: the fork's fast paths need one sequence (`-np 1`), so OpenCode sessions are juggled
-through the host-RAM prompt cache instead (`cacheRamMiB` 6144 = ~3-4 parked 90k-token sessions,
-with `--cache-idle-slots`; serve.sh's own 2048 fits ~1). Vision: `files.mmproj` = unsloth's Flash-Next mmproj-F16.
-Effort caps, ctx, -n and the answer room live in serve.sh; presets.nix tieredModel only copies them
-(`ctx`, `maxOutput`, `effortCaps`, `maxPct`, `answer`) for OpenCode's limits, because the tablet builds
-the OpenCode config without the private fork. helpers.nix checkServeSh reads serve.sh at build time
-and fails with the right values when they differ. serve.sh keeps MOE_THINK_ROOM_ERROR on: an effort
-that no longer fits near the end gets the fork's context-overflow error and OpenCode compacts.
+How it is set up, tuned and provisioned: modules/llm/models/AGENTS.md. This section only keeps
+history. Benchmark by copying serve.sh, changing its exports, and timing /v1/chat/completions
+(efforts need max_tokens >= cap + 12000, else 400). Swap: modules/system/memory.nix
+(zram first, swappiness 100, desktop protected by user.slice MemoryLow).
+serve.sh keeps MOE_THINK_ROOM_ERROR on: an effort that no longer fits near the end gets the
+fork's context-overflow error and OpenCode compacts.
 limit.output = serve.sh's -n (131072), not 32000: OpenCode sends min(limit.output, 0.99*context -
 measured - 1.15*est-tail), and 32000 = xhigh's cap + answer exactly, so any trim tripped the fork's
 "needs max_tokens >= 32000" 400 (2026-11-28; opencode falls back to 32000 when limit.output is unset).
@@ -160,13 +147,10 @@ degenerate model, it also started echoing DCP's `@N@` ids / `<dcp-system-reminde
 appends to the model's own assistant messages). The raw output was valid. Diagnose such loops by
 replaying the session (OpenCode's ~/.local/share/opencode/opencode.db, tables session_message/
 session_part) with `logprobs: true` to see the raw text before the parser.
-Context: 262144 since 2026-12-06, set in presets.nix (tieredModel
-ctx) — Nix appends its own -c to serve.sh, which wins (last flag wins), so the fork's
-CTX 163840 is only its standalone default. The first 262144 try (2026-11-27/28) was
-backed out with the OOM fixes in system/memory.nix: pinned host buffers scale with -c;
-if that returns, lower ctx in presets.nix, no fork change needed. KV lending makes the window pay-as-you-go: only tokens in the
-session cost expert-cache VRAM (~14 KiB/token q8_0). Live decode 2026-11-27: ~62 t/s at
-80-120k, ~55 at 120-140k. `cacheRamMiB` 6144 in models.nix.
+Context: 262144 since 2026-12-06 (`ctx` in models/rama/q38fn.nix, passed as the last -c, which
+wins over the fork's CTX). The first 262144 try (2026-11-27/28) was backed out with the OOM
+fixes in system/memory.nix: pinned host buffers scale with -c; if that returns, lower ctx.
+Live decode 2026-11-27: ~62 t/s at 80-120k, ~55 at 120-140k.
 Memory: 2026-11-28 global OOMs with swap free were order-3 allocations failing on RAM
 fragmented by the fork's pinned (unmovable) memory + zram; memory.nix keeps 1 GiB free
 (min_free_kbytes), compacts proactively, no watermark boost, zram 40 % (25 %
@@ -186,7 +170,7 @@ coder counts as busy; llama-swap can't tell busy from idle). This is pure llama-
 - `fit`/`capacity` need llama-swap >= v273; nixpkgs has v268, so modules/llm/llama-swap/package.nix
   pins v277 (bump instructions in the file; delete it once nixpkgs catches up).
 - Both voice models run `-rea off` (HA sends enable_thinking + `reasoning_effort: low`). Thinking
-  was benchmarked 2026-11-27 and made every model worse (see the comment in models.nix), as did the
+  was benchmarked 2026-11-27 and made every model worse (table in modules/llm/models/AGENTS.md), as did the
   MoE candidates (gemma-4-26B-A4B, Inkling-2-Mini, LFM2.5-24B-A2B); on the CPU, gemma-26B-A4B is
   ~1 case better than Qwen3.5-4B but needs 18 GB RAM next to a coder, so the CPU model stays.
 Benchmarks and the eval harness live in `~/Projects/home-assistant-server/voice/` (see its
@@ -196,7 +180,7 @@ defaults were raised to 768/1024 MiB after Tiel OOM'd on the first request with 
 ### Audio-input models (`audioModel`, kind `audio`)
 Experiments with native audio understanding (not coders, in no profile): Qwen3-Omni-30B-A3B
 Instruct/Thinking/Captioner, Nemotron-3-Nano-Omni, gemma-4-12b-audio, music-flamingo,
-Voxtral-Small-24B (models.nix has the why and the sizes). Placed like coders (claim the whole
+Voxtral-Small-24B (models/llama/audio.nix has the why and the sizes). Placed like coders (claim the whole
 `vram` pool, `--fit` spills experts), mmproj forced onto CUDA0. Many omni repos ship a
 VISION-ONLY mmproj (mudler's and unsloth's Nemotron ones): check `clip.has_audio_encoder` in
 the GGUF header (an HTTP range request of the first few MB is enough) and use `mmprojUrl` to

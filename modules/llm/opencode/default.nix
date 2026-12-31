@@ -1,34 +1,5 @@
-# opencode — packages + the generated ~/.config/opencode/opencode.json.
-#
-# The whole generated config lives in ./hm-module.nix, shared verbatim with
-# the tablet (Arch, standalone home-manager) and the WSL laptop host
-# (hosts/mellaptop5/) — see that file's header. This file is only the
-# desktop's NixOS side: the packages (./package.nix, built from upstream's
-# flake) + the `opencode serve` user service.
-#
-#   settings.nix    — the config as a Nix value (agents, plugins, mcp, ...)
-#   providers.nix   — providers except llama-swap (that's the npm llama-claw
-#                     plugin's job at runtime); strata + llama-server discovery
-#   permissions.nix — global rules + the M2 agents
-#   dcp.nix         — the generated ~/.config/opencode/dcp.jsonc (DCP plugin)
-#   package.nix     — the CLI/desktop-app builds (shared with hosts/mellaptop5/)
-#
-# Same idea as services.llama-swap.settings: home-manager's programs.opencode
-# serializes `settings` to opencode.json (a read-only symlink into the store)
-# and, with validateFiles.config, checks it against the package's own v2
-# config schema at build time, so a bad key fails `nixos-rebuild build`.
-#
-# Don't keep an opencode.jsonc next to it: OpenCode prefers it over
-# opencode.json, and the generated file would silently lose.
-#
-# Secrets live in ${secrets} (outside git, chmod 600), one value per file
-# with no trailing newline, referenced as {file:...} (see settings.nix):
-#   home-assistant-token   HA long-lived access token
-#   ha-mcp-url             full HA MCP webhook URL
-# A missing file silently becomes "" (that MCP server then just fails to auth).
-#
-# Check what OpenCode actually loaded (the background service caches config,
-# so use a private server):  opencode debug config --standalone
+# OpenCode on the desktop: the packages (package.nix) and the `opencode serve` user
+# service. The generated config is hm-module.nix, shared with the other machines.
 {
   lib,
   pkgs,
@@ -36,8 +7,7 @@
   ...
 }:
 let
-  # Upstream's flake (flake.nix input `opencode`), not nixpkgs, which lags
-  # several releases. Bump: change the tag in flake.nix, `nix flake update opencode`.
+  # bump: change the tag in flake.nix, then `nix flake update opencode`
   opencodePkgs = inputs.opencode.packages.${pkgs.stdenv.hostPlatform.system};
   inherit
     (import ./package.nix {
@@ -52,15 +22,11 @@ in
 {
   imports = [ ./serve.nix ]; # `opencode serve` as a user service
 
-  # The CLI is installed by hm-module.nix (programs.opencode, into melody's
-  # profile) from m2.opencode.package; serve.nix runs that same package.
+  # the CLI comes from hm-module.nix
   environment.systemPackages = [ opencode-desktop ];
 
-  # The Rune desktop's optional browser (CEF) and Office-preview engines are
-  # downloaded at runtime as FHS glibc binaries; on NixOS they only launch if
-  # nix-ld resolves their libs. Upstream publishes the exact set as
-  # opencode-desktop.passthru.nixLdLibraries (merged into the big portable.nix
-  # set — nix-ld concatenates list definitions, duplicates are harmless).
+  # The desktop app downloads its browser and Office-preview engines at runtime; these
+  # are the libraries nix-ld needs to start them.
   programs.nix-ld.libraries = opencode-desktop.passthru.nixLdLibraries;
 
   home-manager.users.melody = {

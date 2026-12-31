@@ -2,18 +2,9 @@
 { audioModel }:
 {
   vram = {
-    # ---- Native audio input (presets.nix audioModel) -------------------------
-    # Audio understanding beyond ASR (sound, music, tone, spoken instructions),
-    # text out. Send audio as an OpenAI `input_audio` content part (base64 wav/mp3)
-    # to /v1/chat/completions. llama.cpp marks audio input experimental, and only
-    # the "thinker" side of these omni models exists there (no speech output).
-    # Every mmproj below was checked for clip.has_audio_encoder (2026-12-01).
-    # Quants: mixed per-tensor where one exists with a working audio mmproj
-    # (APEX, unsloth UD, imatrix K); sizes are the GGUF alone, 31 GB RAM total.
-    # MMAU (Nemotron Omni report, 2026): Qwen3-Omni 77.5, Nemotron Omni 74.6;
-    # VoiceBench: Nemotron 89.4, Qwen3-Omni 88.8. Not available open: Qwen3.5-Omni
-    # (API only); MiMo-V2.5 (310B) and Step-Audio-R1 (33B dense, no llama.cpp)
-    # don't fit.
+    # Send audio as an OpenAI `input_audio` part to /v1/chat/completions. Every mmproj
+    # below was checked for an audio encoder (2026-12-01). Comparison and models that
+    # don't fit: ../AGENTS.md "Audio input".
 
     # Best general audio understanding (speech + sound + music) that fits. Q5_K_M
     # imatrix (21.7 GB): ~7 GB of experts in RAM. BF16 mmproj (vision + audio).
@@ -52,11 +43,8 @@
       tags = [ "qwen3-omni" ];
     };
 
-    # Newer (2026), Mamba hybrid: long audio is cheap (trained on clips up to 20
-    # min). mudler's APEX-I-Quality (23 GB, Q5/Q6 class, ~8 GB of experts in RAM).
-    # Its own mmproj.gguf, like unsloth's, is VISION-ONLY (nemotron_v2_vl, no
-    # Parakeet audio tower), so the audio+vision mmproj comes from ggml-org's
-    # conversion of the same Reasoning checkpoint.
+    # Mamba hybrid, so long audio is cheap. mudler's and unsloth's mmproj are
+    # vision-only; the one with the audio tower comes from ggml-org.
     "Nemotron-3-Nano-Omni-30B-A3B" = audioModel {
       name = "Nemotron 3 Nano Omni 30B A3B (APEX-I-Quality, audio)";
       hf = "mudler/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-APEX-GGUF";
