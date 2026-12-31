@@ -16,20 +16,14 @@
   home.username = "melody";
   home.homeDirectory = "/home/melody";
 
-  # Keep this small — it's a tablet, not the desktop. Anything GUI-heavy
-  # belongs on MelDesktop3; Plasma itself comes from the system config.
+  # Keep this small — it's a tablet, not the desktop. Apps shared with
+  # MelDesktop3 (sunbird, zed, spotify): home/desktop.nix; Plasma and firefox
+  # come from the system config.
   home.packages = with pkgs; [
     bat
     btop
     eza
     fd
-    # The Plasma session's browser. The cameras only exist in PipeWire (the raw
-    # /dev/video* nodes are ISP plumbing), and Firefox still defaults to V4L2.
-    (firefox.override {
-      extraPrefs = ''
-        defaultPref("media.webrtc.camera.allow-pipewire", true);
-      '';
-    })
     fzf
     just
     opencode-desktop # nixpkgs build, same version as the CLI (pkgs.opencode)

@@ -24,7 +24,8 @@ flake inputs) and `secrets.nix` (add-a-host dance).
   - `system/`, `hardware/`, `desktop/`, `programs/`, `compat/`
   - `system/secrets.nix` (NixOS agenix) + `system/hm-secrets.nix` (HM agenix).
   - `llm/`: llama-swap, the model list, the OpenCode config. Has its own AGENTS.md.
-- `home/`: per-user home-manager.
+- `home/`: per-user home-manager. `home/desktop.nix` = apps every graphical host gets
+  (MelDesktop3 + MelTab1, so x86_64 AND aarch64), wired in by `modules/desktop/common.nix`.
 - `secrets/`, `secrets.nix`: agenix (see README.md).
 - `docs/`: reference material (`repo-structure.md` maps every file;
   `multi-host-refactor.md` = this restructure's design notes).

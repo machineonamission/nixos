@@ -26,7 +26,9 @@ NIXOS/
 │   │                            (rustup/bun/uv/dotnet), browsers ×3, Wine, creative,
 │   │                            KDE apps, nix tooling (nixd/nil/statix), bash,
 │   │                            ssh config (git/gh are systemwide, NOT here)
-│   └── spotify.nix              Spotify flatpak (pkgs.spotify removed in 26.11)
+│   ├── desktop.nix              apps shared by every desktop host (MelDesktop3, MelTab1):
+│   │                            sunbird, zed, spotify; via modules/desktop/common.nix
+│   └── spotify.nix              x86_64: flatpak; aarch64: web player in Chromium + Widevine
 │
 └── modules/
     ├── default.nix              imports ALL modules in every mode (mode-gating is
@@ -80,6 +82,7 @@ NIXOS/
     │                            polkit-helper sandbox opened for the camera
     │
     ├── desktop/                 ── mkIf meldesktop.desktop (normal + saver) ──
+    │   ├── common.nix           every desktop host (all modes): firefox + home/desktop.nix
     │   ├── plasma.nix           SDDM "aurora" theme (breeze + AURORA.jpg via
     │   │                        ./sddm/), Plasma 6, Xorg nvidia, KWallet PAM
     │   ├── flatpak.nix          flatpak + portals (portal-kde pkg stays in every mode)
@@ -94,7 +97,8 @@ NIXOS/
     │   │                            helper (systemwide, agent included)
     │   ├── gh.nix                   gh in environment.systemPackages; ~/.config/gh
     │   │                            deliberately never Nix-managed (gh auth must work)
-    │   ├── apps.nix               firefox, steam, kdeconnect, onedrive
+    │   ├── apps.nix               steam, kdeconnect, onedrive
+    │   ├── sunbird/               Discord Phoenix + Sunbird for aarch64 (x86_64: flake input)
     │   ├── affinity.nix           (desktop) Affinity by Canva as a wine-apps app:
     │   │                          official MSIX, APL+WineFix, DXVK d3d9, vkd3d-proton
     │   └── claude-desktop/        official .deb repackaged (vendored from poeck's

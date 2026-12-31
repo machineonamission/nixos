@@ -37,7 +37,7 @@ modules/                one concern per file; the file name says what's in it.
   desktop/              (mkIf desktop) plasma.nix (SDDM + aurora theme in sddm/,
                         Plasma, Xorg, kwallet), flatpak.nix, remote-desktop.nix (xrdp)
   programs/             cli-tools.nix (systemPackages), git.nix (system git identity),
-                        apps.nix (firefox, steam, kdeconnect, onedrive),
+                        apps.nix (steam, kdeconnect, onedrive),
                         affinity.nix (Affinity by Canva via wine-apps)
                         claude-desktop/ (desktop; official .deb repackaged, vendored
                         from poeck/claude-desktop-nix-flake; bump with its update.sh)
@@ -68,7 +68,8 @@ modules/                one concern per file; the file name says what's in it.
                         auto-creation, caps/limits from the server's
                         meta.llamaswap block (helpers.nix metaFor). Nothing
                         model-list-shaped lives in the Nix config anymore.
-home/                   home-manager (melody.nix, spotify.nix)
+home/                   home-manager (melody.nix = MelDesktop3 only; desktop.nix +
+                        spotify.nix = every desktop host, via modules/desktop/common.nix)
 docs/                   reference: llama-server --help, llama-swap example config,
                         repo-structure.md (annotated map of every file),
                         storage-migration.md (disk layout + in-progress btrfs migration runbook)

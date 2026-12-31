@@ -3,13 +3,9 @@
   home.username = "melody";
   home.homeDirectory = "/home/melody";
 
-  programs.zed-editor = {
-    enable = true;
-    installRemoteServer = true;
-  };
-
   # User packages. Anything already in environment.systemPackages
   # (modules/programs/cli-tools.nix etc.) is deliberately not repeated here.
+  # Apps every desktop host should have go in ./desktop.nix instead.
   home.packages = with pkgs; [
     # Dev tools
     android-studio

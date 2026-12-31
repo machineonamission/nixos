@@ -21,6 +21,7 @@
     ../../../modules/hardware/bluetooth.nix # on, not powered at boot
     ../../../modules/hardware/storage.nix # fuse userAllowOther, partition-manager, udisks polkit (ntfs3=m in the sp11 kernel)
     ../../../modules/programs/cli-tools.nix # jq/rg/fd/nixfmt/age/... (rar auto-skipped: x86_64-only)
+    ../../../modules/desktop/common.nix # shared with MelDesktop3: firefox + home/desktop.nix (sunbird, zed, spotify)
     ../../../modules/desktop/flatpak.nix # flatpak + xdg portals + kde portal (meldesktop.desktop `or true` here)
     ../../../modules/programs/git/git.nix # /etc/gitconfig (Melody + gh credential helper)
     ../../../modules/programs/gh.nix # systemwide gh (auth = ~/.config/gh, never Nix-managed)
@@ -110,8 +111,14 @@
   security.pam.services.melody.kwallet.enable = true;
 
   # From the desktop's programs/apps.nix, ARM-relevant subset only (steam is
-  # x86_64-only, firefox ships via HM, onedrive isn't wanted here).
+  # x86_64-only, onedrive isn't wanted here).
   programs.kdeconnect.enable = true;
+
+  # The cameras only exist in PipeWire (the raw /dev/video* nodes are ISP
+  # plumbing), and Firefox still defaults to V4L2.
+  programs.firefox.autoConfig = ''
+    defaultPref("media.webrtc.camera.allow-pipewire", true);
+  '';
 
   # Home-manager for melody (replaces the standalone tablet-home flake).
   # useGlobalPkgs: HM builds against the system's aarch64 pkgs, no second

@@ -41,6 +41,7 @@
     ./hardware/face-unlock.nix # howdy
 
     # graphical desktop (desktop)
+    ./desktop/common.nix # shared with every desktop host: firefox + home/desktop.nix (all modes)
     ./desktop/plasma.nix # sddm + theme, plasma 6, xorg, kwallet
     ./desktop/flatpak.nix # flatpak + portals
     ./desktop/hyprland.nix # (desktop) optional Hyprland SDDM session (meldesktop.hyprland.enable)
@@ -51,7 +52,7 @@
     ./programs/cli-tools.nix
     ./programs/git/git.nix # system git identity + gh-as-credential-helper
     ./programs/gh.nix # systemwide gh (no HM programs.gh: ~/.config/gh must stay writable)
-    ./programs/apps.nix # firefox, steam, kdeconnect, onedrive
+    ./programs/apps.nix # steam, kdeconnect, onedrive
     # ./programs/claude-desktop # (desktop) official Claude Desktop .deb, repackaged
     ./programs/penguin-burner # (desktop) NVIDIA undervolt GUI + root daemon unit (package.nix)
     ./programs/affinity.nix # (desktop) Affinity by Canva under Wine (a wine-apps app)
