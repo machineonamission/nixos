@@ -1,6 +1,6 @@
 # hm-module.nix: the home-manager module that generates ~/.config/opencode on every
-# machine (`m2.opencode.host`: desktop, tablet or wsl). The tablet imports it through
-# the `homeManagerModules.opencode` flake output.
+# machine (`m2.opencode.host`: desktop, tablet or wsl). Hosts outside this repo can
+# import it through the `homeManagerModules.opencode` flake output.
 #
 # Secrets are not generated: settings.nix refers to them as {file:...}.
 {
@@ -90,8 +90,7 @@ in
 
         Everything that configures OpenCode here is a read-only symlink into the
         Nix store, built by the shared home-manager module in
-        machineonamission/md3-nixos-flake (~/Projects/NIXOS on the desktop;
-        flake input `m2` on the tablet): modules/llm/opencode/hm-module.nix.
+        machineonamission/nixos (~/nixos): modules/llm/opencode/hm-module.nix.
 
         - opencode.json  <- modules/llm/opencode/settings.nix (+ providers, permissions)
         - dcp.jsonc      <- modules/llm/opencode/dcp.nix
@@ -99,8 +98,7 @@ in
         - M2-GIT-GITHUB.md <- modules/llm/opencode/global/M2-GIT-GITHUB.md
         - this README    <- hm-module.nix
 
-        To change any of them: edit the Nix source, then `nixos-rebuild` (desktop)
-        or `home-manager switch` (tablet, after `nix flake update m2`).
+        To change any of them: edit the Nix source, then `nixos-rebuild`.
         Never create opencode.jsonc here: it loads on top of opencode.json and wins.
 
         NOT generated (local state, never in git): secrets/ (tokens, referenced

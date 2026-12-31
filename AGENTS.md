@@ -1,10 +1,9 @@
 # NIXOS — NixOS flake for all of Melody's machines
 
 NixOS-unstable flake, one `nixosConfiguration` per machine (`MelDesktop3`,
-`MelLaptop5`, `MelServer2`; MelTab1 consumes the `homeManagerModules.opencode`
-flake output from its own Arch home-manager flake). This checkout is for editing
-and test builds; /etc/nixos tracks the same GitHub repo and is what gets deployed.
-Deploying needs root: only Melody does it.
+`MelLaptop5`, `MelServer2`, `MelTab1`). This checkout is for editing and test
+builds; /etc/nixos tracks the same GitHub repo and is what gets deployed (MelTab1
+deploys straight from ~/nixos). Deploying needs root: only Melody does it.
 
 This repo is PUBLIC: never commit secrets. Encrypted ones (`secrets/*.age`) are
 fine; keys are not. See `README.md` (agenix flow, netrc token for private
@@ -48,6 +47,7 @@ Modules branch on `config.meldesktop.mode` with `lib.mkIf`, never in `imports`.
 ```bash
 nixos-rebuild build --flake .#MelDesktop3   # all modes into ./result (no root)
 nixos-rebuild build --flake .#MelServer2    # server test build (no activation)
+nixos-rebuild build --flake .#MelTab1       # aarch64: only builds on the tablet
 nix flake update <input>          # bump one input (llama-cpp = long CUDA rebuild)
 scripts/update-opencode.sh v2.6.7 # opencode bump (tag + lock + build check)
 ```

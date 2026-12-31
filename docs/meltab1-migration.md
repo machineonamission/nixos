@@ -7,40 +7,42 @@ mirroring the desktop settings as far as the hardware allows.
 
 ## Status snapshot (2026-12-31)
 
-NixOS-managed and booting to Plasma; Wi-Fi, Bluetooth, touch/pen and SSH work.
+The `meltab1` branch is deployed and boots to Plasma, with `main` merged in.
 Everything SP11-specific comes from the public flake
-`github:machineonamission/nixos-surface-pro-11` (kernel, boot, audio, cameras,
-face unlock). Only the non-redistributable firmware stays private (`sp11-fw`).
-
-The `works` branch was a detour: the pre-extraction module plus the
-black-screen fix. That fix now lives in the SP11 flake, so `meltab1` replaces
-`works`.
+`github:machineonamission/nixos-surface-pro-11`. Only the non-redistributable
+firmware and sensor configuration stay private (`sp11-fw`).
 
 | Area | State |
 | --- | --- |
-| Black screen at boot | Fixed, booted on `works`: the GPU's IOMMU raced `gpucc` loading against the deferred probe timeout. `gpucc` is now in the initrd and the timeout is 60 s |
-| Audio | Verified live 2026-12-30. Added since, not tested yet: the speaker no-suspend rule (documented before but never shipped) and rtkit |
-| Cameras | Front and rear stream at 720p30 through libcamera's software ISP. The IMX681 patch was tested with `cam`; the PipeWire side needs the new generation. The hardware ISP is optional, not a blocker |
-| Video decode (IRIS) | Kernel module, device tree overlay and `qcvss8380.mbn` in place, needs a boot to test. The first version of the overlay was silently skipped by nixpkgs |
-| Face unlock | Daemon and lock screen wiring done, enrollment pending |
-| KWallet | Works, holds the current `gh` login |
+| Display, Wi-Fi, Bluetooth, touch/pen, MAC address | Work |
+| Audio, volume keys | Work |
+| Cameras | Front and rear work in Firefox, through libcamera's software ISP. The hardware ISP is optional |
+| Video decode (IRIS) | Works in Firefox |
+| Speakers in Plasma's volume applet | **Untested fix**: the applet hides virtual devices, which the speaker filter chain was marked as |
+| Face unlock | **Untested fix**: enrolling got no frames, because libcamera clients reset the IR camera's links and `awk` was missing from the script that restores them |
+| Battery | **Untested fix**: `qcom_battmgr` showed the same pack twice and is blacklisted. The Surface EC holds the charge at 80% by itself |
+| Power profiles | **Untested**: patched power-profiles-daemon + CPU frequency caps |
+| Ambient light sensor | **Untested**: hexagonrpcd + patched iio-sensor-proxy |
+| HDR | **Untested**: separate `hdr` boot entry with a patched display driver |
 
-After switching to a `meltab1` generation **and rebooting**:
+After switching **and rebooting**:
 
-1. `v4l2-ctl --list-devices` lists the Iris decoder and encoder
-   (`nix shell nixpkgs#v4l-utils`); `journalctl -k -b | grep -i iris` is clean.
-2. `wpctl status`: sink "Internal speakers", front and back camera, no
-   `vd55g0`. Listen for playback coming back after ~10 s of silence.
+1. One battery at 80%, and three power profiles in the battery applet. Plasma
+   hides the battery icon while it neither charges nor discharges: right-click
+   the tray > Configure System Tray > Entries > Power & Battery > Always shown.
+2. `monitor-sensor --light` reacts to a hand over the sensor. If not:
+   `journalctl -b -u sp11-sensors -u iio-sensor-proxy`.
 3. `sudo facelock enroll --user melody --label primary`, then lock the screen.
-4. If KWallet asks for a password right after login, its password differs from
-   the login password: change it in KWalletManager.
+4. The speakers are listed in the volume applet.
+5. Reboot into the `hdr` entry: display settings offer HDR. Black screen there
+   = hold the power button and pick the default entry again.
+6. KWallet asks for a password at login as long as its password differs from the
+   login password. KWalletManager > kdewallet > Change Password.
 
 Black screen but SSH works:
 `journalctl -k -b | grep -E '3da0000.iommu|adreno'`.
 
-Still open: ambient light sensor, charge limit, Flex Keyboard pairing,
-hardware camera ISP, merging `main` (107 commits, conflicts in `.gitignore`,
-`flake.nix`, `flake.lock` and the opencode permissions/settings).
+Still open: charge limit, Flex Keyboard pairing, hardware camera ISP.
 
 ## Decisions (2026-12-21)
 
@@ -49,7 +51,7 @@ hardware camera ISP, merging `main` (107 commits, conflicts in `.gitignore`,
 | Kernel | `pkgs.linuxKernel.manualConfig` over mainline snapshot `548e7bcd0c54` + turbineBMW `sp11-port-7.3.patch` + their `kernel/port-7.3/config` (LOCALVERSION rewritten) | source-complete, reproducible, maintainer's daily kernel; patch applies clean to the cgit snapshot (verified). Alternative nixpkgs kernels lack all SP11 support. |
 | Boot | systemd-boot + EFI stub kernel; `hardware.deviceTree.name = "qcom/x1e80100-microsoft-denali-oled.dtb"` → nixpkgs systemd-boot installs the DTB on the ESP and emits a `devicetree` line (`installDeviceTree`) | no GRUB needed; the official NixOS ISO route is dead (GRUB aarch64 can't pass the DTB, and the nixpkgs kernel has no SP11 support anyway) |
 | Kernel cmdline | `loglevel=7 systemd.tpm2_wait=false efi_pstore.pstore_disable=0 mem_sleep_default=deep cpufreq.default_governor=schedutil` | exactly what turbineBMW's installer writes; `clk_ignore_unused`/`pd_ignore_unused`/`sp11_deep_idle` are legacy and audited-out on the 7.3 port |
-| Install route | boot turbineBMW live ISO (hardware works there), quick-install nix, `nixos-install --flake .#MelTab1` from this repo; user pastes `nixos-generate-config` output into `hosts/meltab1/hardware-configuration.nix` | the standard graphical installer cannot boot this device; live ISO gives touch+WiFi during install |
+| Install route | boot turbineBMW live ISO (hardware works there), quick-install nix, `nixos-install --flake .#MelTab1` from this repo; user pastes `nixos-generate-config` output into `hosts/desktop/meltab1/hardware-configuration.nix` | the standard graphical installer cannot boot this device; live ISO gives touch+WiFi during install |
 | Disk layout | GPT: 1G ESP (vfat, `/boot`) + dedicated swap partition **16–32 G** + rest XFS root, no subvolumes | Melody's choice (XFS + room for hibernate on 16 GB RAM); swapfile-on-XFS is not swappable, hibernate needs partition/file offset — dedicated partition simplest |
 | Home-manager | Phase 1: none on the NixOS side; keep the standalone `tablet-home` HM flake (`home-manager switch --flake`). Convergence onto `home/melody.nix` is a later phase | two HM sources cannot own `~/.config` at once; tablet-home works unchanged under NixOS |
 | agenix | deferred (Phase 2): add `MelTab1` recipient per README dance, `age.identityPaths = [ "/etc/age/MelTab1.key" ]` | no secrets needed for Phase 1 |
@@ -90,7 +92,7 @@ hardware camera ISP, merging `main` (107 commits, conflicts in `.gitignore`,
 - [x] **Phase 0** — research + this plan + branch scaffold (kernel/firmware/boot module, host config, flake plumbing).
 - [x] **Phase 1 — boots + desktop + core HW**: Gen-4 live (see status snapshot). Plasma 6/SDDM Wayland, WiFi/BT, touch/pen (`iptsd`), suspend, fonts, headless SSH — all working.
 - [x] **Phase 1.5 — audio**: done + verified (UCM overlay pkg via `ALSA_CONFIG_UCM2`, wireplumber no-suspend, filter-chain; default sink `surface_pro_11_speakers`). Ears-on loudness check pending.
-- [ ] **Phase 2 — sensors/ISP/face**: face unlock **done** (facelock packaged in the flake repo; enrollment pending). Cameras **done** via the software ISP (SP11 flake `modules/camera.nix`); the hardware ISP needs `camss-icp` kernel patches, `CAMERA_ICP.mbn` and Windows tuning data. `sp11-sensors` (ALS via hexagonrpc), charge-limit + flex-keyboard + power-profiles-daemon patch — pending.
+- [ ] **Phase 2 — sensors/ISP/face**: face unlock **done** (facelock packaged in the flake repo; enrollment pending). Cameras **done** via the software ISP (SP11 flake `modules/camera.nix`); the hardware ISP needs `camss-icp` kernel patches, `CAMERA_ICP.mbn` and Windows tuning data. Light sensor and power profiles written, see the status table. Charge limit and Flex Keyboard — pending.
 - [ ] **Phase 3 — apps**: FEX-Emu (package? not in nixpkgs — port `pkgbuilds/fex-emu-wine` + upstream CMake build), native arm64 Steam (Steam Frame client + Proton ARM64; `arch/pkgbuilds/steam-arm64` PKGBUILD to port), Affinity under wine-proton (compat/wine-apps is x86 — needs rework for binfmt+FEX).
 - [ ] **Phase 4 — polish**: banding fix (`sp11-fix-banding`, remodeset 120→60→120 at autostart), ksystemstats Adreno patch, Plasma Keyboard layout + ydotool, HM convergence, agenix, fwupd for firmware updates.
 
@@ -108,7 +110,7 @@ hardware camera ISP, merging `main` (107 commits, conflicts in `.gitignore`,
    (`/etc/nix/...` or root's `~/.netrc`), partition:
    - `p1` 1G EF00 (vfat, → `/boot/efi` or `/boot`), `p2` 16–32G 8200 swap, `p3` 100% XFS `/`
 4. Mount: root at `/mnt` (XFS), ESP at `/mnt/boot`; `nixos-generate-config --root /mnt`.
-5. Paste generated `hardware-configuration.nix` over `hosts/meltab1/hardware-configuration.nix`
+5. Paste generated `hardware-configuration.nix` over `hosts/desktop/meltab1/hardware-configuration.nix`
    (keep `fsType = "xfs"`; confirm `boot.loader` lines stay commented — the module owns boot).
 6. `sudo nixos-install --flake .#MelTab1` — **build native on the tablet**
    (`nixosSystem system=aarch64-linux` is a native eval: a `nix build` of the
@@ -137,7 +139,7 @@ efivar is stale — `efibootmgr -b 0004 -B` while in the live system.)
   may EBUSY; the next boot is ro again regardless). Going forward on the running
   tablet use plain `sudo nixos-rebuild switch --flake .#MelTab1` (root, sandboxed);
   the sandbox=false dance is only for the ISO env.
-- `hosts/meltab1/wifi.nix` is a TEMPORARY bootstrap profile with the MelWiFi PSK in
+- `hosts/desktop/meltab1/wifi.nix` is a TEMPORARY bootstrap profile with the MelWiFi PSK in
   the clear — it got committed once (73ecefc, public repo). Rotate the PSK, keep the
   file git-excluded, and replace with agenix in Phase 2.
 
