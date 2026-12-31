@@ -6,7 +6,12 @@
 # Hostname patterns: networking.hostName is a plain string at BUILD time, so
 # any Nix string function can branch on it — lib.hasPrefix, lib.hasInfix,
 # builtins.match "regex" = ...; everything below is just that.
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   inherit (config.networking) hostName;
 
@@ -42,5 +47,17 @@ in
 
       };
     };
+  };
+
+  # resolvconf sends SIGHUP to the PID in avahi's PID file on every DNS change.
+  # avahi writes that file before it handles signals, so at boot the SIGHUP can
+  # kill it (seen on MelTab1, 2026-12-31).
+  systemd.services.avahi-daemon.serviceConfig = {
+    # systemd counts death by SIGHUP as a clean exit, "on-failure" would ignore it
+    Restart = "always";
+    RestartSec = 1;
+    # The killed avahi leaves its PID file behind, and the next one can't delete
+    # it: the unit's sandbox takes away root's right to. "+" runs outside of it.
+    ExecStartPre = "+${lib.getExe' pkgs.coreutils "rm"} -f /run/avahi-daemon/pid";
   };
 }
