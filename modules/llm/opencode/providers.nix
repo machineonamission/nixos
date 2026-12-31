@@ -54,7 +54,8 @@
   #   };
   # };
 }
-// lib.optionalAttrs (flavor == "desktop") {
+# need it on laptop
+// /*lib.optionalAttrs (flavor == "desktop")*/ {
   # OpenCode's built-in Claude Agent provider: drives the local `claude` binary
   # (home/melody.nix) through the Agent SDK; the model list comes from Claude Code.
   # baseURL / authToken reach that process as ANTHROPIC_BASE_URL /

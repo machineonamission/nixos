@@ -38,6 +38,8 @@
   # Same deal as the desktop (system/users.nix): wheel sudo is NOPASSWD.
   security.sudo.wheelNeedsPassword = false;
 
+  nixpkgs.config.allowUnfree = true;
+
   users.users.melody = {
     isNormalUser = true;
     description = "Melody";

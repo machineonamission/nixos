@@ -48,6 +48,8 @@
     # (set "nix.formatting.command": ["nixfmt-tree" "-q"] once in VS Code).
     nixd
     nixfmt-tree
+    claude-code
+    nh
   ];
 
   # pkg-config on NixOS does NOT search the profiles' merged lib/pkgconfig
