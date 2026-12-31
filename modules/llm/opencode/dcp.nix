@@ -20,7 +20,7 @@
   debug = false;
 
   # Notification display: "off", "minimal", or "detailed"
-  pruneNotification = "minimal";
+  pruneNotification = "off";
 
   # Notification type: "chat" (in-conversation) or "toast" (system toast)
   pruneNotificationType = "toast";
@@ -70,23 +70,23 @@
     # Show compression content in a chat notification
     showCompression = false;
     # Let active summary tokens extend the effective maxContextLimit
-    summaryBuffer = true;
+    summaryBuffer = false;
     # Soft upper threshold: above this, DCP keeps injecting strong
     # compression nudges (based on nudgeFrequency), so compression is
     # much more likely. Accepts: number or "X%" of model context window.
-    maxContextLimit = "80%";
+    maxContextLimit = "70%";
     # Soft lower threshold for reminder nudges: below this, turn/iteration
     # reminders are off (compression less likely). At/above this, reminders
     # are on. Accepts: number or "X%" of model context window.
-    minContextLimit = "30%";
+    minContextLimit = "40%";
     # How often the context-limit nudge fires (1 = every fetch, 5 = every 5th)
-    nudgeFrequency = 5;
+    nudgeFrequency = 10;
     # Start adding compression reminders after this many
     # messages have happened since the last user message
-    iterationNudgeThreshold = 15;
+    iterationNudgeThreshold = 50;
     # Controls how likely compression is after user messages
     # ("strong" = more likely, "soft" = less likely)
-    nudgeForce = "hard";
+    nudgeForce = "soft";
     # Tool names whose completed outputs are appended to the compression
     protectedTools = [ ];
     # Preserve text wrapped in <protect>...</protect> when compressed
@@ -97,6 +97,7 @@
   };
 
   # Automatic pruning strategies
+  # apparently these are only done on `compress` usage.
   strategies = {
     # Remove duplicate tool calls (same tool with same arguments)
     deduplication = {
