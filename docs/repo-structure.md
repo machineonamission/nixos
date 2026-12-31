@@ -125,15 +125,9 @@ NIXOS/
         │   │                      tieredModel  (ruriww fork serve.sh, ~94 GiB NVMe-MoE)
         │   │                      titleModel   (tiny, per-mode device, presence penalty)
         │   │                      voiceModel   (cpu|cuda, vramMiB claim, ttl, taskset)
-        │   ├── models.nix       31 models in 3 llama-swap groups:
-        │   │                        cpu  ×1   voice-Qwen3.5-4B
-        │   │                        vram ×28  4×Tiel/Cyber · 7×Qwen3.8-27B VAL-V3
-        │   │                                 (+4 Huihui/Swift/TTURBO/Coder390 abliterated)
-        │   │                                 · Flash-Coder/Next/Tiered · 3×MiniCPM-V
-        │   │                                 · 2×Occamy · Xing · Qwen3.6 · LFM · Ornith
-        │   │                                 · Sage · Flint · KAT · Thomson · T-Search
-        │   │                                 · voice-gpu-gemma-4-12b
-        │   │                        igpu ×2   Qwen3.5-2B / -0.8B (titles, ttl 120s)
+        │   ├── models.nix       collects the family files into the 3 llama-swap groups
+        │   │                      (cpu, vram, igpu)
+        │   ├── llama/ rama/ strata/   the entries, one file per model family
         │   ├── profiles.nix     8 selector profiles (llama-swap selectors ≡ OpenCode
         │   │                      models): coder · coder-unsafe · coder-mtp · moe ·
         │   │                      hybrid · hybrid-unsafe · title · voice (fit+no_evict)
@@ -171,9 +165,10 @@ NIXOS/
             │                      8 profiles as models, #low/#medium/#high/#xhigh/#noreasoning
             │                      variants from each spec's efforts. Plus llama-server:9931
             │                      (discovery ON) sidecar provider.
-            ├── permissions.nix    last-match-wins rules + `guards` appended to every agent
-            │                      (AGENTS.md/config/secrets/git push) + 5 M2 agents
-            │                      (M2.0 Isolated → M2.5 ⚠️‼️)
+            ├── permissions.nix    5 M2 agents (M2.0 Isolated → M2.5 ⚠️‼️) and their
+            │                      last-match-wins rules, table at the top
+            ├── shell-guard/       plugin for what the rules can't express: no file edits
+            │                      through the shell, Builder edits in the project only
             └── serve.nix          headless-only: `opencode serve` on 127.0.0.1:4096
                                    (reach via ssh -L)
 ```

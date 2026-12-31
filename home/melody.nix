@@ -3,6 +3,11 @@
   home.username = "melody";
   home.homeDirectory = "/home/melody";
 
+  programs.zed-editor = {
+    enable = true;
+    installRemoteServer = true;
+  };
+
   # User packages. Anything already in environment.systemPackages
   # (modules/programs/cli-tools.nix etc.) is deliberately not repeated here.
   home.packages = with pkgs; [
@@ -108,7 +113,6 @@
     nixfmt-tree
 
     vscode
-    zed-editor
 
     # Backup for weird dev stuff that needs the FHS sandbox (native ext binaries).
     # Renamed so its desktop entry + URL-handler scheme don't collide with `vscode`.
@@ -180,6 +184,7 @@
     btop-cuda
     bambu-studio
     freecad
+    ventoy-full-qt
 
   ];
 

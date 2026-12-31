@@ -1,5 +1,5 @@
 # MelTab1 host entry point (Surface Pro 11 OLED, Snapdragon X1E80100, aarch64).
-# Plan + install runbook: ../../docs/meltab1-migration.md
+# Plan + install runbook: ../../../docs/meltab1-migration.md
 # Home-manager is wired up here (Phase 4 convergence): melody's home is
 # ./home.nix + the shared opencode + agenix modules, same pattern as
 # ../mellaptop5/. The old standalone tablet-home flake (Arch-era) is retired.
@@ -15,17 +15,17 @@
     ./hardware-configuration.nix
     inputs.surface-pro-11.nixosModules.default # kernel/boot/audio/cameras/face (github:machineonamission/nixos-surface-pro-11)
     # Shared modules ported from the desktop set (all host-agnostic):
-    ../../modules/system/locale.nix # tz America/Chicago, en_US.UTF-8
-    ../../modules/system/avahi.nix # mDNS: MelTab1.local + _ssh._tcp
-    ../../modules/system/fonts.nix # atkinson-hyperlegible + noto, fontconfig tuning
-    ../../modules/hardware/bluetooth.nix # on, not powered at boot
-    ../../modules/hardware/storage.nix # fuse userAllowOther, partition-manager, udisks polkit (ntfs3=m in the sp11 kernel)
-    ../../modules/programs/cli-tools.nix # jq/rg/fd/nixfmt/age/... (rar auto-skipped: x86_64-only)
-    ../../modules/desktop/flatpak.nix # flatpak + xdg portals + kde portal (meldesktop.desktop `or true` here)
-    ../../modules/programs/git/git.nix # /etc/gitconfig (Melody + gh credential helper)
-    ../../modules/programs/gh.nix # systemwide gh (auth = ~/.config/gh, never Nix-managed)
-    ../../modules/system/nh.nix # nh os/clean; flake = ~/nixos (same path here)
-    ../../modules/system/nix-store-mount.nix # /nix/store rw: ro mount (nixpkgs Dec-2026 default) bricks the root daemon
+    ../../../modules/system/locale.nix # tz America/Chicago, en_US.UTF-8
+    ../../../modules/system/avahi.nix # mDNS: MelTab1.local + _ssh._tcp
+    ../../../modules/system/fonts.nix # atkinson-hyperlegible + noto, fontconfig tuning
+    ../../../modules/hardware/bluetooth.nix # on, not powered at boot
+    ../../../modules/hardware/storage.nix # fuse userAllowOther, partition-manager, udisks polkit (ntfs3=m in the sp11 kernel)
+    ../../../modules/programs/cli-tools.nix # jq/rg/fd/nixfmt/age/... (rar auto-skipped: x86_64-only)
+    ../../../modules/desktop/flatpak.nix # flatpak + xdg portals + kde portal (meldesktop.desktop `or true` here)
+    ../../../modules/programs/git/git.nix # /etc/gitconfig (Melody + gh credential helper)
+    ../../../modules/programs/gh.nix # systemwide gh (auth = ~/.config/gh, never Nix-managed)
+    ../../../modules/system/nh.nix # nh os/clean; flake = ~/nixos (same path here)
+    ../../../modules/system/nix-store-mount.nix # /nix/store rw: ro mount (nixpkgs Dec-2026 default) bricks the root daemon
   ]
   # TEMPORARY bootstrap WiFi profile — deliberately UNTRACKED (see .gitignore):
   # lives only on the tablet itself, other machines eval fine without it.
@@ -125,8 +125,8 @@
       # source, host picked below). The tablet builds nixpkgs' opencode
       # (m2.opencode.package default): the upstream-flake build in
       # modules/llm/opencode/package.nix is x86_64-only here (opencodePkgs).
-      ../../modules/llm/opencode/hm-module.nix
-      ../../modules/system/hm-secrets.nix # agenix: ~/.config/opencode/secrets/*
+      ../../../modules/llm/opencode/hm-module.nix
+      ../../../modules/system/hm-secrets.nix # agenix: ~/.config/opencode/secrets/*
     ];
   };
 

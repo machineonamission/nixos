@@ -42,11 +42,8 @@
       # modelsDiscovery.enabled = true;
       baseURL = if flavor == "desktop" then "http://localhost:9930/v1" else "https://llama-swap.melhome.me/v1";
       apiKey = "{file:${secrets}/llama-swap-key}";
+      compaction.type = "summary";
     };
-  };  
-  claude-agent.settings = {
-    baseURL = "{file:${secrets}/rurl}";
-    authToken = "{file:${secrets}/rapi}";
   };
   # qwen-profiler = {
   #   package = "@machine-squared/llama-claw";
@@ -56,6 +53,22 @@
   #     displayName = "Flash-Next :8080 (profiling)";
   #   };
   # };
+}
+# need it on laptop
+// /*lib.optionalAttrs (flavor == "desktop")*/ {
+  # OpenCode's built-in Claude Agent provider: drives the local `claude` binary
+  # (home/melody.nix) through the Agent SDK; the model list comes from Claude Code.
+  # baseURL / authToken reach that process as ANTHROPIC_BASE_URL /
+  # ANTHROPIC_AUTH_TOKEN (Bearer). Don't use `apiKey`: that is ANTHROPIC_API_KEY
+  # (x-api-key). rurl and rapi are plain local files, NOT agenix-managed.
+  # rurl must NOT end in /v1: Claude Code appends /v1/messages itself (404s, shown as
+  # "issue with the selected model", otherwise).
+  # Models only show up after connecting once per machine (state, not config):
+  # `opencode auth login claude-agent`.
+  claude-agent.settings = {
+    baseURL = "{file:${secrets}/rurl}";
+    authToken = "{file:${secrets}/rapi}";
+  };
 }
 # // lib.optionalAttrs (flavor == "desktop") {
 #   # Strata's engine runs on this desktop only, next to llama-swap: localhost,

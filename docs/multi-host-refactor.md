@@ -2,8 +2,8 @@
 
 Goal: one repo, standard multi-system layout, agenix secrets, domain-based
 endpoints with llama-swap auth, less-hacky opencode packaging. Future hosts
-(native NixOS MelTab1, MelLaptop5, MelServer3, satellites) must be one new
-directory + one flake-output line.
+(native NixOS MelTab1, MelLaptop5, MelServer2/MelServer3, satellites) must be
+one categorized host directory + one flake-output line.
 
 ## 1. Flake topology: ONE flake, per-host `nixosConfigurations`
 
@@ -16,21 +16,27 @@ reusable library — not the case here.
 ```
 flake.nix                # inputs (all portable) + nixosConfigurations + homeManagerModules
 hosts/
-  meldesktop3/
-    configuration.nix    # host-specific imports on top of modules/default.nix
-    hardware-configuration.nix
-  mellaptop5/            # was wsl/ (nested flake deleted once inputs are portable)
-    configuration.nix
-    home.nix
-modules/                 # shared, unchanged structure (+ roles/ if needed)
+  desktop/
+    meldesktop3/
+      configuration.nix  # imports modules/default.nix
+      hardware-configuration.nix
+    mellaptop5/
+      configuration.nix
+      home.nix
+  server/
+    melserver2/
+      configuration.nix  # imports modules/server/
+      disk.nix           # disko; destructive only on a fresh install
+      home.nix
+modules/                 # desktop shared modules + modules/server/
 home/                    # per-user home-manager files
 secrets/                 # *.age ciphertext (see §2)
 ```
 
 `flake.nix` outputs:
-- `nixosConfigurations.MelDesktop3`, `.MelLaptop5` — and later `.MelTab1`,
-  `.MelServer3`, `.MelSat-*`: each is ~10 lines (host config dir + shared
-  modules + home-manager wiring).
+- `nixosConfigurations.MelDesktop3`, `.MelLaptop5`, `.MelServer2` — and later
+  `.MelTab1`, `.MelServer3`, `.MelSat-*`: each is ~10 lines (host config dir +
+  the appropriate shared module stack + home-manager wiring).
 - `homeManagerModules.opencode` — the shared HM module for non-NixOS hosts
   (tablet on Arch) so it imports the module instead of a `flake=false`
   path grab.

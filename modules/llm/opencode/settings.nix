@@ -1,55 +1,45 @@
-# settings.nix — the whole opencode.json, as a Nix value.
+# settings.nix: opencode.json as a Nix value.
 #
-# Secrets are NOT in here: this repo is public and the generated file lands in
-# the world-readable /nix/store. OpenCode substitutes `{file:<path>}` (and
-# `{env:VAR}`) in any string when it loads the config (packages/core/src/config/
-# variable.ts — covers provider settings AND plugin options), so values are read
-# from `secrets` at runtime. Those files are agenix-managed
-# (modules/system/hm-secrets.nix) — never hand-written.
+# This repo and the Nix store are public: secrets are `{file:...}` references that
+# OpenCode resolves when it loads the config.
 #
-# `flavor`: "desktop" | "tablet" | "wsl" (set by hm-module.nix from m2.opencode.host).
-# Everything is shared byte-for-byte between machines except what is gated on
-# `isDesktop` below (the knowledge-base reference — a dead desktop-only
-# legacy). Other path-based references are made real on every machine by
-# cloning the checkouts to the same paths (see the references block).
-#
-# `version`: the opencode package's version (machines can run different ones:
-# the desktop builds upstream's flake, the tablet nixpkgs'). Keys whose schema
-# changed between versions branch on it, so each machine's config validates.
+#   flavor   desktop | tablet | wsl
+#   version  the machine's opencode version; branch on it when the schema changes
 {
   lib,
   home,
   secrets,
   flavor ? "desktop",
   version,
-  # ffmpeg package for llama-claw's read-audio hook (video/exotic audio ->
-  # 16 kHz WAV); null = fall back to whatever is on PATH.
+  # for llama-claw's read-audio hook, null = from PATH
   ffmpeg ? null,
+  # the built ./shell-guard plugin
+  shellGuard,
 }:
 let
   permissions = import ./permissions.nix { inherit home; };
   secret = name: "{file:${secrets}/${name}}";
   isDesktop = flavor == "desktop";
+  dcpEnabled = true;
 in
 {
-  # Tiered Flash-Next fork at xhigh (20k thinking cap); #high = the 12k-cap variant.
-  model = "llama-claw/Qwen3.8-Flash-Next-Tiered-NoBoost#medium";
-  default_agent = "M2.2 🛠️ Builder";
   username = "Melody";
   snapshots = true;
   formatter = true;
   warming = false;
   lsp = true;
 
-  permissions = permissions.global;
-
-  agents = permissions.agents // {
-    # built-in title agent -> the tiny title models (device per mode; thinking off by default)
-    title.model = {
-      providerID = "llama-claw";
-      model = "title";
-    };
-  };
+  agents = permissions.agents
+  /*
+    // {
+      # built-in title agent -> the tiny title models (device per mode; thinking off by default)
+      title.model = {
+        providerID = "llama-claw";
+        model = "title";
+      };
+    }
+  */
+  ;
 
   providers = import ./providers.nix {
     inherit
@@ -60,29 +50,30 @@ in
   };
 
   plugins = [
-    "@plannotator/opencode@latest"
+    # "@plannotator/opencode@latest" THIS BITCH HAS BEEN BREAKING COMPACTION-
     "opencode-tps-meter@latest"
     "opencode-wakatime@latest"
-    "@mohak34/opencode-notifier"
+    #"@mohak34/opencode-notifier"
     #"@upstash/context7-opencode"
-    "@tarquinen/opencode-dcp@latest" # config: generated ~/.config/opencode/dcp.jsonc (dcp.nix)
-    "@nandoblanco/opencode-local-search@latest"
+    # "@nandoblanco/opencode-local-search@latest"
     "@nandoblanco/opencode-local-memory@latest"
-    "@nandoblanco/opencode-local-backup@latest"
+    # "@nandoblanco/opencode-local-backup@latest"
     # "opencode-models-discovery@latest" # only the llama-server provider uses it now
     "@machineonamission/opencode-resume@latest" # resume interrupted turns from the composer; source: github.com/machineonamission/opencode-resume-plugin
     "opencode-todolist@latest"
+    # todo, disable on dcpEnable==false
+    "@tarquinen/opencode-dcp@latest"
+    # the permissions that rules can't express
+    {
+      package = "${shellGuard}";
+      options = permissions.guard;
+    }
   ]
-  # llama-swap/live discovery, provider registration and catalog metadata all
-  # come from the published npm package now: it auto-creates the provider from
-  # `servers.<id>` below, maps caps/limits from the server's `meta.llamaswap`
-  # block (NixOS-side source: modules/llm/llama-swap/helpers.nix `metaFor`),
-  # and its read-audio hook transcodes media Reads for audio-capable models.
+  # discovers the llama-swap models live, with limits from meta.llamaswap
   ++ [
     {
       package = "@machine-squared/llama-claw@latest";
-      # opencode's process has no ffmpeg on PATH under NixOS; the read-audio
-      # hook needs an absolute store path (llama-claw src/read-audio.ts).
+      # opencode has no ffmpeg on its PATH, hence the store path
       options = {
         matchPackage = "@machine-squared/llama-claw";
         servers = {
@@ -91,45 +82,9 @@ in
               if flavor == "desktop" then "http://localhost:9930/v1" else "https://llama-swap.melhome.me/v1";
             apiKey = "{file:${secrets}/llama-swap-key}";
           };
-          # qwen-profiler = {
-          #   baseURL = "http://127.0.0.1:8080/v1";
-          #   apiKey = false;
-          #   displayName = "Flash-Next :8080 (profiling)";
-          #   defaultContext = 262144;
-          #   defaultOutput = 131072;
-          #   extraModels = [
-          #     {
-          #       id = "qwen-profiler";
-          #       name = "Flash-Next NoBoost (:8080, profiling)";
-          #       context = 262144;
-          #       input = 240144;
-          #       output = 131072;
-          #       efforts = [
-          #         "low"
-          #         "medium"
-          #         "high"
-          #         "xhigh"
-          #         "max"
-          #       ];
-          #       tools = true;
-          #       image = true;
-          #       settings.reasoningEffort = "low";
-          #     }
-          #   ];
-          # };
+
         };
       }
-
-      # Profiling runs (~/flashprof-kit/run.sh) stop llama-swap and bind the
-      # fork's serve.sh to :8080 directly. This llama-claw server targets that
-      # server; the model is a synthesized extraModels entry because plain
-      # llama-server reports no meta.llamaswap block (its /v1/models id is the
-      # model store path), so the Nix-side numbers ARE the catalog: limits
-      # mirror the llama-swap NoBoost entry (ctx 262144, output 131072,
-      # prompt room = ctx - (xhigh 20k/2 + answer 12k), per presets.nix) and
-      # the server itself is authoritative for the effort ladder.
-      # // lib.optionalAttrs isDesktop {
-
       // lib.optionalAttrs (ffmpeg != null) {
         ffmpeg = "${ffmpeg}/bin/ffmpeg";
       };
@@ -137,70 +92,40 @@ in
   ];
 
   # Extra instruction files, on top of the AGENTS.md files OpenCode finds itself
-  # (global one + cwd up to ~, and nearby ones lazily when the read tool opens a file).
-  # Relative names are searched from the cwd up to the project root, and EVERY match
-  # is loaded. So no "CLAUDE.md" / "README.md" here: CLAUDE.md is the long-form doc
-  # for Claude Code (1M context), much too big and Claude-flavored for local models
-  # with ~160k. The CLAUDE.md fallback for dirs without AGENTS.md is off as well
-  # (OPENCODE_DISABLE_CLAUDE_CODE_PROMPT, hm-module.nix).
+
   instructions = [
     "AGENTS.md"
-    "MACHINE-SQUARED.md"
+    "M2.md"
     # "${home}/.config/opencode/M2-GIT-GITHUB.md"
   ];
 
-  # Native compaction is the LAST RESORT; DCP (dcp.nix) is the context manager.
-  # It fires exactly at each model's limit.input (providers.nix: the real room for
-  # the prompt), or when the server rejects a prompt as too long.
-  compaction = {
-    auto = true;
-    buffer = 0;
-  }
-  # >= 2.4 writes a background summary from 60k tokens BELOW that point (PRECOMPUTE_LEAD
-  # in core/src/session/compaction.ts): a second full-prompt request on the fork's single
-  # slot (-np 1), right where DCP should be compressing. Off.
-  // lib.optionalAttrs (!lib.versionOlder version "2.4") {
-    background = false;
-  };
+  compaction =
+    if dcpEnabled then
+      {
+        auto = false;
+        buffer = 0;
+        background = false;
+      }
+    else
+      {
+        auto = true;
+        buffer = "10%";
+        # tested: this fires additional requests in the background to generate summaries. they do share the cache, but it would work better with multislot/parallel generation. turning off until slots > 1.
+        background = false;
+      };
 
   experimental = {
     portable_shell_scanner = true;
-  }
-  # < 2.4 only (2.4 dropped the flag for compaction.background, set above)
-  // lib.optionalAttrs (lib.versionOlder version "2.4") {
-    background_compaction = false;
   };
 
   mcp.servers = {
-    # home_assistant = {
-    #   type = "remote";
-    #   url = "https://ha.melhome.me/api/mcp";
-    #   headers.Authorization = "Bearer ${secret "home-assistant-token"}";
-    # };
-    # the webhook id IS the credential
     ha-mcp = {
       type = "remote";
       url = secret "ha-mcp-url";
     };
-    # gh_grep = {
-    #   type = "remote";
-    #   url = "https://mcp.grep.app";
-    # };
-  }
-  # `listen`/audio MCP server retired 2026-12-11: OpenCode core stubs non-image
-  # MCP binary results ("[Binary resource … saved to …]"), so inline audio from
-  # MCP never reached a model. llama-claw now intercepts the Read tool itself
-  # (see ~/Projects/llama-claw src/read-audio.ts): `read` on a video/exotic-audio
-  # file is transcoded to 16 kHz mono WAV on the fly via the ffmpeg path below.
-  ;
+  };
 
-  # Everything here is shared between machines. Repository references are
-  # cloned+cached by OpenCode itself, on each machine, into
-  # ~/.local/share/opencode/repos — same list, same result. Path-based
-  # references are kept byte-identical too: the other machines put the checkouts
-  # at the same paths (~/nixos, ~/Projects/quadlet, ~/Projects/home-assistant-server
-  # — clone from GitHub). The one exception is `knowledge-base` below: a dead
-  # desktop-only legacy with no remote, so it is gated to the desktop.
+  # Repositories are cloned by OpenCode itself, on each machine.
   references = {
     opencode-v2 = {
       repository = "anomalyco/opencode";
@@ -238,20 +163,8 @@ in
       description = "LLM inference in C/C++";
     };
     rama = {
-      repository = "ruriww/llama.cpp";
-      branch = "main";
-      description = "Fork of llama.cpp made by Ruby (ruriww) with optimizations for Qwen3.8-Flash-Next based LLMs. It is Linux+CUDA only.";
-    };
-    opencode-config = {
-      path = "~/.config/opencode";
-      description = "OpenCode global config directory. Entirely autogenerated from NixOS config, **opencode.json is read-only**.";
-    };
-    # knowledge-base (desktop-only legacy) is added at the END of this attrset:
-    # a `knowledge-base = lib.optionalAttrs isDesktop {...}` entry here would
-    # leave an empty knowledge-base attribute in the other flavors' config.
-    etc-nixos = {
-      path = "/etc/nixos";
-      description = "Default directory for NixOS system configuration. Root owned.";
+      path = "~/Projects/rama";
+      description = "Fork of llama.cpp made by Ruby (ruriww) with optimizations for Qwen3.8-Flash-Next and other large MoE based LLMs for consumer nvidia GPUs. It is Linux+CUDA only.";
     };
     nixos-config = {
       path = "/home/melody/nixos";
@@ -275,6 +188,7 @@ in
     };
   }
   // lib.optionalAttrs isDesktop {
+    # only cloned on the desktop
     knowledge-base = {
       path = "~/Projects/your knowledge base";
       description = "Legacy LLM-maintained 'knowledge base' that should mostly be kept in opencode memories now.";

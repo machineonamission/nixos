@@ -39,28 +39,20 @@
 # the nvme partition (the model's own drive) - raised to 40 %, see zramSwap below.
 { ... }:
 {
+  # i disabled this shut up -mel
   zramSwap = {
-    enable = true;
-    algorithm = "zstd";
-    # Uncompressed capacity as % of RAM. 2026-12-03: 25 % (7.8 GiB) was measured
-    # full under the tiered model + desktop (~13 GiB of anon swapped at once), so
-    # ~5 GiB overflowed onto nvme0n1p3 - the same drive the fork streams experts
-    # from - and vmstat showed sustained 8-35 k pages/s of swap-in: the desktop
-    # thrashing on disk behind the model's reads. 40 % (12.4 GiB) absorbs the
-    # observed working set in RAM again; real RAM cost at the measured 2.6:1 is
-    # ~4.8 GiB when completely full. Fragmentation mitigations from 2026-11-28
-    # (min_free, proactive compaction, no watermark boost) stay in place; the
-    # OOMs there were pinned-memory fragmentation, not zram size itself.
-    memoryPercent = 40;
-    priority = 100; # nvme0n1p3 is -1 (hardware-configuration.nix): used only once zram is full
+    enable = false;
+    # algorithm = "zstd";
+    # memoryPercent = 40;
+    # priority = 100; # nvme0n1p3 is -1 (hardware-configuration.nix): used only once zram is full
   };
 
   boot.kernel.sysctl = {
-    "vm.swappiness" = 100; # the fork's recommendation (150 swapped too eagerly)
-    "vm.page-cluster" = 0;
-    "vm.min_free_kbytes" = 1048576; # 1 GiB always free: room for high-order kernel allocations
-    "vm.compaction_proactiveness" = 50; # default 20: defragment in the background, not at allocation time
-    "vm.watermark_boost_factor" = 0; # the boost raised `min` by 1.25 GB right when RAM was fragmented
+    "vm.swappiness" = 60; # the fork's recommendation (150 swapped too eagerly)
+    # "vm.page-cluster" = 0;
+    # "vm.min_free_kbytes" = 1048576; # 1 GiB always free: room for high-order kernel allocations
+    # "vm.compaction_proactiveness" = 50; # default 20: defragment in the background, not at allocation time
+    # "vm.watermark_boost_factor" = 0; # the boost raised `min` by 1.25 GB right when RAM was fragmented
     # vm.watermark_scale_factor: kernel default (10); 125 kept ~400 MB more in reserve for nothing
   };
 

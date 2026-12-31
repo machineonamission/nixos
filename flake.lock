@@ -20,6 +20,48 @@
         "type": "github"
       }
     },
+    "arctis-sound-manager": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "dir": "nix",
+        "lastModified": 1798672187,
+        "narHash": "sha256-vxOc3nqX6izVB5WMrBqnTl6gf5ShZ1Z+WPkZHUyzm1c=",
+        "owner": "loteran",
+        "repo": "Arctis-Sound-Manager",
+        "rev": "77ae97b0f1cb5557071f5f12dfb12d988892e5b1",
+        "type": "github"
+      },
+      "original": {
+        "dir": "nix",
+        "owner": "loteran",
+        "repo": "Arctis-Sound-Manager",
+        "type": "github"
+      }
+    },
+    "disko": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797949780,
+        "narHash": "sha256-XwF3dhY89Ztg4EbR8qpMmMKSh+DkQxdv7xvbB/QtM/w=",
+        "owner": "nix-community",
+        "repo": "disko",
+        "rev": "2e99380b326b8007a24c3ab27551a9de8c652e1c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "disko",
+        "type": "github"
+      }
+    },
     "flake-compat": {
       "flake": false,
       "locked": {
@@ -53,6 +95,23 @@
       "original": {
         "owner": "nix-community",
         "repo": "home-manager",
+        "type": "github"
+      }
+    },
+    "llama-proxy-cache": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798507268,
+        "narHash": "sha256-+6d+68wh7p/NUkKvYRDxCEgrMTWhFxqRd6x5PQDybqI=",
+        "owner": "Machine-Squared",
+        "repo": "llama-proxy-cache",
+        "rev": "d11856b04c027e36ee29b1246497207bdeb477ff",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Machine-Squared",
+        "repo": "llama-proxy-cache",
+        "rev": "d11856b04c027e36ee29b1246497207bdeb477ff",
         "type": "github"
       }
     },
@@ -146,24 +205,44 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1797748585,
-        "narHash": "sha256-auOGbFQFl1APLnj6zF1GBdrsuwi7ee1/k46HgS/+O/4=",
+        "lastModified": 1798527559,
+        "narHash": "sha256-sQaMx1kDdsgA6WiDwSWCKtsgCSXv9OT1Go6NlZ7Uoic=",
         "owner": "anomalyco",
         "repo": "opencode",
-        "rev": "bd15a6c20e7fc1af357e209f5627f184e644c40c",
+        "rev": "0bca64a044e2313bc4120aabb9b7eef995dcee1c",
         "type": "github"
       },
       "original": {
         "owner": "anomalyco",
-        "ref": "v2.6.6",
+        "ref": "v2.7.0",
         "repo": "opencode",
+        "type": "github"
+      }
+    },
+    "rama": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798681230,
+        "narHash": "sha256-x8qRKENLx3zHdGZtFWz6eVPWSjh2SOkNGvboT/FbFe8=",
+        "owner": "ruriww",
+        "repo": "llama.cpp",
+        "rev": "451bd641a1f49ffadfe635ae281e1d0c2d7959b0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ruriww",
+        "ref": "main",
+        "repo": "llama.cpp",
         "type": "github"
       }
     },
     "root": {
       "inputs": {
         "agenix": "agenix",
+        "arctis-sound-manager": "arctis-sound-manager",
+        "disko": "disko",
         "home-manager": "home-manager",
+        "llama-proxy-cache": "llama-proxy-cache",
         "nixos-flatpak": "nixos-flatpak",
         "nixos-wsl": "nixos-wsl",
         "nixpkgs": [
@@ -171,6 +250,7 @@
         ],
         "nixpkgs-unstable": "nixpkgs-unstable",
         "opencode": "opencode",
+        "rama": "rama",
         "sp11-fw": "sp11-fw",
         "sp11-linux": "sp11-linux",
         "strata": "strata",

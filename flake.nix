@@ -14,6 +14,9 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
+    # Declarative disk layout for server hosts; no generated hardware-configuration.
+    disko.url = "github:nix-community/disko";
+    disko.inputs.nixpkgs.follows = "nixpkgs-unstable";
     # Declarative flatpaks (Spotify: pkgs.spotify was removed in 26.11).
     nixos-flatpak.url = "github:gmodena/nix-flatpak/latest";
     # NixOS-as-a-WSL-distro support for MelLaptop5 (systemd shim, /etc/wsl.conf,
@@ -34,7 +37,7 @@
     # No nixpkgs follows on purpose: the node_modules FOD hash upstream ships in
     # nix/hashes.json (bot-maintained in their CI) is only valid for the Bun in
     # their own pinned nixpkgs. Wired up in modules/llm/opencode/.
-    opencode.url = "github:anomalyco/opencode/v2.6.6";
+    opencode.url = "github:anomalyco/opencode/v2.7.0";
     # llama.cpp from source, tracking master (nixpkgs lags weeks behind new
     # model architectures). Built with upstream's own .devops/nix expression on
     # pkgs-llama (modules/llm/llama-swap/helpers.nix). Bump:
@@ -45,24 +48,15 @@
     #   url = "github:ggml-org/llama.cpp/v1.1.1";
     #   flake = false;
     # };
-    # The rama fork (tiered MoE runtime for Qwen3.8-Flash-Next), straight
-    # from ruriww's main — flake.lock pins the current HEAD at `nix flake
-    # update rama`, so "latest commit" without losing reproducibility.
-    # Built the same way as `llama-cpp`, installed as rama-* so it
-    # coexists (modules/llm/llama-swap/helpers.nix).
-    # PRIVATE repo: every machine needs a CLASSIC PAT with `repo` scope in
-    # ~/.netrc (and /root/.netrc for rebuilds). Fine-grained PATs do NOT work
-    # for repos owned by someone else, only repos of the token's owner. See README.md.
-    # TEMPORARILY pointed at Melody's fork (kept in sync by fast-forward pushes)
-    # for the abliteration-LoRA commit that ruriww has not merged yet (Ruby is
-    # away). Before the next `nix flake update rama`, fetch ruriww's
-    # main into the fork's main, or this silently pins a fork-only tree.
-    # Switch back (once merged upstream) by swapping the two url lines:
-    # rama = { url = "github:ruriww/llama.cpp?ref=main"; flake = false; };
-    #    rama = {
-    #      url = "github:machineonamission/llama.cpp?ref=main";
-    #      flake = false;
-    #    };
+    # The llama.cpp fork with the tiered MoE runtime, installed as rama-* next to the
+    # stock build (modules/llm/llama-swap/helpers.nix). Bump: `nix flake update rama`.
+    # PRIVATE repo: every machine needs a CLASSIC PAT with `repo` scope in ~/.netrc
+    # (and /root/.netrc for rebuilds); fine-grained ones only work for your own repos.
+    # See README.md.
+    rama = {
+      url = "github:ruriww/llama.cpp/main";
+      flake = false;
+    };
     # Discord Phoenix + Sunbird (client mod) from Kalkaro's standalone flake:
     # packages.x86_64-linux.sunbird bundles the Phoenix distro with the pinned
     # Sunbird libphoenix loader + desktop entry. The upstream sunbird flake
@@ -89,7 +83,7 @@
       flake = false;
     };
     # PRIVATE (netrc token required, see README): the non-redistributable
-    # Denali firmware blobs (GPU, DSPs, video codec).
+    # Denali firmware blobs (GPU, DSPs, video codec) + light sensor configuration.
     sp11-fw = {
       url = "github:machineonamission/sp11-firmware";
       flake = false;
@@ -104,6 +98,32 @@
       url = "github:machineonamission/nixos-surface-pro-11";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
       inputs.sp11-linux.follows = "sp11-linux";
+    };
+    # llama-proxy-cache ("lpcache"): KV-slot-cache-aware proxy in front of one
+    # llama.cpp/rama server. Not a service of its own: llama-swap's `-kv` model
+    # variants exec it in front of the real server (modules/llm/llama-proxy-cache/
+    # package.nix + llama-swap/helpers.nix kvEntry), toggled at runtime by the
+    # llama-swap "kvcache" profile. Bump: retag + the version in package.nix.
+    #
+    # Forked off upstream v0.14.0 to fix stale per-slot KV beliefs: lpcache
+    # skipped a restore (`restore_skipped ... reason=already_running`) whenever
+    # it still believed a slot ran a key, but that belief survived requests that
+    # replaced the slot's conversation without a tracked save (any request below
+    # BIG_THRESHOLD_WORDS, a save skipped by a no-restore rule, a failed save).
+    # The skip then hit a slot holding an unrelated conversation, so llama.cpp
+    # matched no prefix and re-prefilled the whole prompt — a minutes-long cost
+    # we kept eating on conversation switches. Our branch drops the belief at
+    # every request exit when the run left the slot untracked. Rebase onto a
+    # newer upstream tag (or upstream's own fix, if it lands) and drop this
+    # comment then.
+    llama-proxy-cache = {
+      url = "github:Machine-Squared/llama-proxy-cache/d11856b04c027e36ee29b1246497207bdeb477ff";
+      flake = false;
+    };
+
+    arctis-sound-manager = {
+      url = "github:loteran/Arctis-Sound-Manager?dir=nix";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 
@@ -150,6 +170,16 @@
           };
           modules = [ inputs.agenix.nixosModules.default ] ++ modules;
         };
+
+      # Server hosts use disko and deliberately do not import the desktop agenix
+      # stack. Keep this separate so a pure desktop refactor stays untouched.
+      mkServerSystem =
+        { modules }:
+        nixpkgs-unstable.lib.nixosSystem {
+          inherit system;
+          specialArgs = { inherit inputs; };
+          modules = [ inputs.disko.nixosModules.disko ] ++ modules;
+        };
     in
     {
       # MelDesktop3: the x64 desktop. Boot modes (normal/saver/igpu/headless)
@@ -157,7 +187,7 @@
       # single nixos-rebuild builds them all.
       nixosConfigurations.MelDesktop3 = mkSystem {
         modules = [
-          ./hosts/meldesktop3/configuration.nix
+          ./hosts/desktop/meldesktop3/configuration.nix
           inputs.nixos-flatpak.nixosModules.nix-flatpak
           inputs.home-manager.nixosModules.home-manager
         ];
@@ -169,7 +199,16 @@
       nixosConfigurations.MelLaptop5 = mkSystem {
         modules = [
           inputs.nixos-wsl.nixosModules.default
-          ./hosts/mellaptop5/configuration.nix
+          ./hosts/desktop/mellaptop5/configuration.nix
+          inputs.home-manager.nixosModules.home-manager
+        ];
+      };
+
+      # MelServer2: HP Pavilion AIO — Immich vault + HA satellite/kiosk.
+      # Preparation only: disk.nix is destructive if used for a fresh install.
+      nixosConfigurations.MelServer2 = mkServerSystem {
+        modules = [
+          ./hosts/server/melserver2/configuration.nix
           inputs.home-manager.nixosModules.home-manager
         ];
       };
@@ -177,11 +216,11 @@
       # MelTab1: Surface Pro 11 OLED (Snapdragon X1E80100, aarch64). Boots a
       # turbineBMW sp11 kernel (the surface-pro-11 input); HM is
       # wired up here (Phase 4 — the old standalone tablet-home flake is
-      # retired; see hosts/meltab1/home.nix).
+      # retired; see hosts/desktop/meltab1/home.nix).
       nixosConfigurations.MelTab1 = mkSystem {
         system = "aarch64-linux";
         modules = [
-          ./hosts/meltab1/configuration.nix
+          ./hosts/desktop/meltab1/configuration.nix
           inputs.home-manager.nixosModules.home-manager
         ];
       };

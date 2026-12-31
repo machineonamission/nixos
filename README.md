@@ -1,13 +1,14 @@
 # Melody's machines — NixOS flake
 
-One flake, one `nixosConfiguration` per machine, shared `modules/` + `home/`.
-Future machines (native NixOS MelTab1 / MelLaptop5, MelServer3, satellites) are
-one new `hosts/<name>/` directory + one outputs line in `flake.nix`.
+One flake, one `nixosConfiguration` per machine, with `hosts/desktop/` and
+`hosts/server/` categories plus shared `modules/` + `home/`. A new machine is
+one new host directory + one outputs line in `flake.nix`.
 
 | Host | What | Build |
 |---|---|---|
 | **MelDesktop3** | x64 desktop (RTX 4070 Ti Super, llama.cpp/llama-swap host) | `sudo ./scripts/deploy.sh` (rsync → /etc/nixos) or `sudo nixos-rebuild switch --flake .#MelDesktop3` |
-| **MelLaptop5** | HP OMEN gaming laptop, Win11 + NixOS under WSL2 | clone this repo on it, `sudo nixos-rebuild switch --flake .#MelLaptop5` (see `hosts/mellaptop5/README.md`) |
+| **MelLaptop5** | HP OMEN gaming laptop, Win11 + NixOS under WSL2 | clone this repo on it, `sudo nixos-rebuild switch --flake .#MelLaptop5` (see `hosts/desktop/mellaptop5/README.md`) |
+| **MelServer2** | HP Pavilion AIO — Immich + HA satellite/kiosk | `nixos-rebuild build --flake .#MelServer2` (preparation only; disko can wipe the disk on install) |
 | MelTab1 | Surface, Arch (occamy) — home-manager standalone | own flake `~/Projects/tablet-home`, imports `homeManagerModules.opencode` |
 
 `scripts/test.sh` builds everything without root. Boot modes (normal/saver/igpu/

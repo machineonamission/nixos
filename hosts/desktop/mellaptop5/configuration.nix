@@ -16,14 +16,14 @@
 {
   imports = [
     # shared with the desktop host, unchanged
-    ../../modules/programs/git/git.nix # /etc/gitconfig (Melody + gh credential helper)
-    ../../modules/programs/gh.nix # systemwide gh (auth = ~/.config/gh, never Nix-managed)
-    ../../modules/system/locale.nix # timezone + locale
-    ../../modules/system/avahi.nix # mDNS: <hostname>.local publishing + .local resolution
-    ../../modules/programs/rustup
+    ../../../modules/programs/git/git.nix # /etc/gitconfig (Melody + gh credential helper)
+    ../../../modules/programs/gh.nix # systemwide gh (auth = ~/.config/gh, never Nix-managed)
+    ../../../modules/system/locale.nix # timezone + locale
+    ../../../modules/system/avahi.nix # mDNS: <hostname>.local publishing + .local resolution
+    ../../../modules/programs/rustup
     # the desktop's `opencode serve --service` user unit, so 127.0.0.1:4096 is
     # a managed service instead of whatever shell last happened to spawn it.
-    ../../modules/llm/opencode/serve.nix
+    ../../../modules/llm/opencode/serve.nix
   ];
 
   # NixOS-WSL: systemd activation shim, /etc/wsl.conf generation, WSL interop
@@ -37,6 +37,8 @@
 
   # Same deal as the desktop (system/users.nix): wheel sudo is NOPASSWD.
   security.sudo.wheelNeedsPassword = false;
+
+  nixpkgs.config.allowUnfree = true;
 
   users.users.melody = {
     isNormalUser = true;
@@ -112,8 +114,8 @@
       # source, host picked below; the npm llama-claw plugin in settings.nix
       # makes the llama-swap provider live-discovered, nothing
       # model-list-shaped in opencode.json)
-      ../../modules/llm/opencode/hm-module.nix
-      ../../modules/system/hm-secrets.nix # agenix: ~/.config/opencode/secrets/*
+      ../../../modules/llm/opencode/hm-module.nix
+      ../../../modules/system/hm-secrets.nix # agenix: ~/.config/opencode/secrets/*
     ];
   };
 
@@ -122,12 +124,7 @@
     # Same build as the desktop's: upstream flake + the M2 git-identity wrapper
     # (modules/llm/opencode/package.nix). Only the CLI; nothing forces the
     # desktop-app attr, so it is never built here.
-    package =
-      (import ../../modules/llm/opencode/package.nix {
-        inherit opencodePkgs;
-        opencodeSrc = inputs.opencode;
-        system = pkgs.stdenv.hostPlatform.system;
-      }).opencode;
+    package = (import ../../../modules/llm/opencode/package.nix { inherit opencodePkgs; }).opencode;
   };
 
   # agenix: private age key (never in git) for this host — see secrets.nix.

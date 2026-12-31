@@ -19,6 +19,9 @@
     # drop the entry once the CVEs are patched).
     permittedInsecurePackages = [
       "rider-2026.2.4"
+      "ventoy-1.1.18"
+      "ventoy"
+"ventoy-qt5-1.1.18"
       "clion-2026.2.4.1"
     ];
   };

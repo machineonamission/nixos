@@ -1,0 +1,53 @@
+# Home Assistant YAML snippet for MelServer2's real backlight (not Browser Mod's
+# simulated Linux screen light). Merge into configuration.yaml only after
+# reviewing/backing up the file, then run homeassistant.check_config and the
+# rest, rest_command, and template reloads. No live HA change has been made by
+# this repo change.
+#
+# Out-of-band provisioning required before use:
+#   1. Create /etc/melserver2/backlight-token on MelServer2 (mode 0600, root).
+#   2. Put the same token in HA secrets.yaml as melserver2_backlight_auth, with
+#      the complete value: Bearer <token>
+#      (never commit the token to this repository).
+#
+# The API listens on MelServer2:8080 and the host firewall allows that port.
+# Use a TLS reverse proxy if the network is not trusted.
+
+rest:
+  - resource: "http://MelServer2:8080/brightness"
+    scan_interval: 5
+    headers:
+      authorization: !secret melserver2_backlight_auth
+    sensor:
+      - name: "MelServer2 Screen Brightness"
+        unique_id: melserver2_screen_brightness
+        value_template: "{{ value_json.level }}"
+
+rest_command:
+  melserver2_screen_set:
+    url: "http://MelServer2:8080/brightness"
+    method: PUT
+    headers:
+      authorization: !secret melserver2_backlight_auth
+    content_type: "application/json"
+    payload: '{"level": {{ level | int(0) }}}'
+
+template:
+  - light:
+      - name: "MelServer2 Screen"
+        unique_id: melserver2_screen
+        availability: "{{ has_value('sensor.melserver2_screen_brightness') }}"
+        state: "{{ states('sensor.melserver2_screen_brightness') | int(0) > 0 }}"
+        level: "{{ states('sensor.melserver2_screen_brightness') | int(0) }}"
+        turn_on:
+          action: rest_command.melserver2_screen_set
+          data:
+            level: "{{ brightness | default(255) }}"
+        turn_off:
+          action: rest_command.melserver2_screen_set
+          data:
+            level: 0
+        set_level:
+          action: rest_command.melserver2_screen_set
+          data:
+            level: "{{ brightness }}"

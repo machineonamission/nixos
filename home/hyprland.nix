@@ -1,5 +1,5 @@
 # Hyprland session config, home-manager side (MelDesktop3 only — imported
-# from hosts/meldesktop3/configuration.nix, not from modules/default.nix,
+# from hosts/desktop/meldesktop3/configuration.nix, not from modules/default.nix,
 # because it is not desktop-mode-agnostic).
 #
 # The system side (modules/desktop/hyprland.nix) owns the compositor package,
