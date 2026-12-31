@@ -23,9 +23,16 @@
     btop
     eza
     fd
-    firefox # the Plasma session's browser (aarch64 is supported upstream)
+    # The Plasma session's browser. The cameras only exist in PipeWire (the raw
+    # /dev/video* nodes are ISP plumbing), and Firefox still defaults to V4L2.
+    (firefox.override {
+      extraPrefs = ''
+        defaultPref("media.webrtc.camera.allow-pipewire", true);
+      '';
+    })
     fzf
     just
+    opencode-desktop # nixpkgs build, same version as the CLI (pkgs.opencode)
     ripgrep
     rsync
     unzip
