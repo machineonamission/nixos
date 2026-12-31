@@ -75,6 +75,8 @@ let
     files = link (ramaSet base ++ sidecars);
   };
 
+  q4_exact = q4 // { env = exactRouting; };
+
   # Smaller, lossy experts: 33 GiB instead of 45, so more of them stay in RAM.
   gsq = {
     name = "RAMA Nemochonk (GSQ-RCO IQ3_S)";
@@ -100,7 +102,14 @@ in
     "Nemochonk-Highctx" = mistral (
       gsq
       // {
-        name = "RAMA NemoChonk (high ctx)";
+        name = "RAMA NemoChonk (iq3s+high ctx)";
+        ctx = 432000;
+      }
+    );
+    "Nemochonk-Highctx-q4" = mistral (
+      q4_exact
+      // {
+        name = "RAMA NemoChonk (q4+high ctx)";
         ctx = 432000;
       }
     );
