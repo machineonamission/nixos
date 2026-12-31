@@ -37,6 +37,7 @@ let
     inherit (config.meldesktop.llm)
       fitTarget
       expertPinMiB
+      expertDma
       titleDevice
       slotStore
       ;

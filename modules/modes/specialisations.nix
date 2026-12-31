@@ -86,6 +86,13 @@ in
         type = lib.types.ints.positive;
         description = "Locked expert RAM (MiB) for tiered models with `modePin` in this mode.";
       };
+      # Upload experts from that locked RAM by DMA (MOE_DYN_DMA) instead of CPU writes.
+      # Registers all of it with the NVIDIA driver at every model start.
+      expertDma = lib.mkOption {
+        readOnly = true;
+        type = lib.types.bool;
+        description = "DMA uploads for tiered models with `modePin` in this mode.";
+      };
       # Device the title models run on (llama-swap/helpers.nix `title`). In
       # saver/igpu the desktop itself renders on the iGPU, so the titles must
       # not: a Vulkan0 title gen queues behind the compositor (~9 t/s measured,
@@ -155,6 +162,16 @@ in
           saver = 8192;
           igpu = 8192;
           headless = 16384;
+        }
+        .${mode};
+      # Only tested in headless. It once hung the driver on upstream's machine for 8 min,
+      # which a desktop on the same card would not survive well.
+      expertDma =
+        {
+          normal = false;
+          saver = false;
+          igpu = false;
+          headless = true;
         }
         .${mode};
       # The iGPU is free for titles in normal/headless; in saver/igpu the

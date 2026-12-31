@@ -127,7 +127,8 @@ let
   #   env          exported before serve.sh reads its knobs and again before exec
   #   args         extra llama-server flags, the last one wins
   #   cpus         taskset list, null = not pinned
-  #   modePin      lock the mode's meldesktop.llm.expertPinMiB, false = the launcher's
+  #   modePin      lock the mode's meldesktop.llm.expertPinMiB and follow its expertDma,
+  #                false = the launcher's
   #   cacheRamMiB  --cache-ram, null = the launcher's
   #   compressAt   { min; max; } in tokens for DCP's nudges, null = DCP's own
   tieredModel =

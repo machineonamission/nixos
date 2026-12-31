@@ -19,7 +19,8 @@ the code.
 
 ## Settings that differ per boot mode
 
-`meldesktop.llm.{fitTarget,ttl,titleDevice}` in `modules/modes/specialisations.nix`.
+`meldesktop.llm.{fitTarget,ttl,expertPinMiB,expertDma,titleDevice}` in
+`modules/modes/specialisations.nix`.
 
 `fitTarget` is the VRAM left free. Plain llama.cpp models get it as `--fit` headroom,
 unless the spec sets `fitt`. The tiered launchers have a margin of their own, meant for

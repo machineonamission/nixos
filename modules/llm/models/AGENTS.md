@@ -87,7 +87,8 @@ mrfakename/Qwen3.8-Flash-Next-abliterated-GGUF.
   long prompt, no clear difference in short follow-ups. The CPU writes into VRAM at only
   ~11 GB/s here whatever the copy routine, DMA does 50. It registers the locked RAM with
   the driver at start, which once hung upstream's machine for 8 minutes; 13 clean starts
-  here. Nano gains ~2 %, within the noise.
+  here. On in headless only, through `meldesktop.llm.expertDma` (specs with `modePin`).
+  Nano gains ~2 %, within the noise.
 - Boost 2.0 (2026-11-27, before several fork updates): 96-100 t/s against ~90, for 16 %
   more KL divergence on code. Not worth it.
 - The launcher sets no tool-call grammar, so calls are free-form XML, with booleans often
