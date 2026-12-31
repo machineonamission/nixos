@@ -80,8 +80,14 @@ mrfakename/Qwen3.8-Flash-Next-abliterated-GGUF.
 - Threads and locked RAM (2026-12-30, headless, boost off, 4 rounds, decode t/s, noise
   ~3 %): `-t 8` on CPUs 0-15 103 with 8 GiB locked and 108 with 16; `-t 16` on all CPUs
   with `MOE_FUSED_DN_ROWS=64` and 16 GiB 114. Never fill the CPU list with threads: 16 on
-  0-15 gave 63. Binding threads to cores made prompts 30 % slower. No gain: 20 GiB,
-  `MOE_DYN_DMA`. Worse: one draft token. Full report: `~/tune-1231/REPORT.md`.
+  0-15 gave 63. Binding threads to cores made prompts 30 % slower. No gain: 20 GiB.
+  Worse: one draft token. Full report: `~/tune-1231/REPORT.md`.
+- `MOE_DYN_DMA=1` (2026-12-31, headless, 16 GiB locked, 4 rounds, decode t/s without and
+  with it): 92 and 111 in the first answer after a 13k prompt, 102 and 110 after a later
+  long prompt, no clear difference in short follow-ups. The CPU writes into VRAM at only
+  ~11 GB/s here whatever the copy routine, DMA does 50. It registers the locked RAM with
+  the driver at start, which once hung upstream's machine for 8 minutes; 13 clean starts
+  here. Nano gains ~2 %, within the noise.
 - Boost 2.0 (2026-11-27, before several fork updates): 96-100 t/s against ~90, for 16 %
   more KL divergence on code. Not worth it.
 - The launcher sets no tool-call grammar, so calls are free-form XML, with booleans often
