@@ -13,6 +13,13 @@ let
   cfg = config.m2.opencode;
   home = config.home.homeDirectory;
   secrets = "${home}/.config/opencode/secrets";
+  # Tested as it is built, so a broken guard fails the rebuild.
+  shellGuard = pkgs.runCommand "opencode-shell-guard" { nativeBuildInputs = [ pkgs.nodejs ]; } ''
+    cp -r ${./shell-guard} $out
+    chmod -R u+w $out
+    node --test $out/guard.test.js
+    rm $out/guard.test.js
+  '';
 in
 {
   options.m2.opencode = {
@@ -52,6 +59,7 @@ in
           lib
           home
           secrets
+          shellGuard
           ;
         # absolute ffmpeg path for llama-claw's read-audio hook (settings.nix).
         ffmpeg = pkgs.ffmpeg;

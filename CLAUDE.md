@@ -313,7 +313,8 @@ which is why CLAUDE.md / README.md were removed from it. OPENCODE_DISABLE_CLAUDE
 (hm-module.nix) turns off the CLAUDE.md-where-no-AGENTS.md fallback. Source:
 packages/core/src/config/plugin/instruction.ts and tool/plugin/read.ts in the opencode input.
 
-Permissions (opencode/permissions.nix, header has the v2 rules + rationale, 2026-12-01):
+Permissions, SUPERSEDED 2026-12-30 by the table in opencode/permissions.nix + the shell-guard
+plugin (opencode/AGENTS.md "Permissions"). The 2026-12-01 design, for history:
 trust by default for unattended runs; NixOS (immutable without root, rollbackable) is the
 safety net, not shell patterns. Hard blocks only: privilege escalation in Builder and below
 (Howdy face unlock answers sudo AND polkit, so sudo/pkexec/run0/system systemctl could pass

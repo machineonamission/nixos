@@ -24,26 +24,40 @@ They are read-only store symlinks: edit these Nix files and rebuild, never the o
 
 ## Permissions
 
-How OpenCode v2 evaluates `permissions.nix`:
+The table of who may do what is at the top of `permissions.nix`. How OpenCode v2
+evaluates it:
 
-- Built-in rules, then global ones, then the agent's. The last match wins, no match
-  asks. A deny is final; an ask can be settled by a saved approval.
+- Built-in rules, then global ones (we set none), then the agent's. The last match wins,
+  no match asks. A deny is final; an ask can be settled by a saved approval.
 - `*` also matches `/` and spaces. A trailing ` *` also matches no arguments at all.
 - Shell rules see the raw text of each part of a compound command. With any shell deny
-  in place, commands that can't be parsed (`eval`) are refused.
+  in place, commands that can't be parsed are refused.
 - Paths are relative inside the project and absolute outside. `~` and `$HOME` expand
-  only in read, edit and external_directory rules.
-- The grep tool is matched on its regex, so it can't be limited by path.
-- Subagents use their own agent's rules; `general` is pinned to Builder.
-- Global rules also reach the hidden title and summary agents, so keep them denies only.
+  only in read, edit and external_directory rules. Never write `deny edit /*` for
+  "outside the project": versions after v2.6.7 also match project files by their absolute
+  path, so it would block every edit.
+- external_directory covers read, grep, glob and edits outside the project.
+- Subagents use their own agent's rules; `general` and `explore` are pinned. System Admin
+  and NO RESTRICTIONS are `mode = "primary"`, so they can't be started as subagents.
 - `build` and `plan` are hidden but still pinned, because the UI falls back to `build`.
 
-Agents, weakest first: Isolated, Planner, Builder (no privilege escalation), System
-Admin (sudo asks), NO RESTRICTIONS.
+### shell-guard
 
-Most of `guards` and `fileViaShell` is commented out: only the `sed -n` and `sed -i`
-denies are active. The denies for the secrets directory, `rm -r ~` and `cat`/`rg` are
-off, although the agent descriptions still promise them.
+A plugin (`shell-guard/`) for what wildcard rules can't tell apart. It denies through the
+`permission.evaluate` hook, with a message naming the right tool. Only agents listed in
+`permissions.nix` `guard` are checked.
+
+- Denied: `sed -i` and friends (perl, ruby, gawk), and literal text into a file
+  (`cat > f <<EOF`, `echo x > f`, `tee f <<EOF`).
+- Denied when it is the whole command: `cat file | grep x`, `sed -n 1,20p file`.
+- Denied for Builder: edits outside the project and /tmp.
+- Root behind a wrapper (`timeout 60 sudo ...`): denied or asked, like plain sudo.
+- Never touched: program output into a file, anything under /tmp, text with expansions
+  (`echo "$x" > f`), and whatever runs elsewhere (`ssh`, `podman exec`).
+
+It steers, it is not a sandbox: `python -c` can write files and a script can call sudo.
+When unsure it allows. Got a wrong denial? Add the command to the `allowed` table in
+`guard.test.js` and fix `guard.js`; the tests run on every build, or `node --test` there.
 
 ## Rules
 

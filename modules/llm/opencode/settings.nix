@@ -13,6 +13,8 @@
   version,
   # for llama-claw's read-audio hook, null = from PATH
   ffmpeg ? null,
+  # the built ./shell-guard plugin
+  shellGuard,
 }:
 let
   permissions = import ./permissions.nix { inherit home; };
@@ -26,8 +28,6 @@ in
   formatter = true;
   warming = false;
   lsp = true;
-
-  permissions = permissions.global;
 
   agents = permissions.agents
   /*
@@ -63,6 +63,11 @@ in
     "opencode-todolist@latest"
     # todo, disable on dcpEnable==false 
     "@tarquinen/opencode-dcp@latest"
+    # the permissions that rules can't express
+    {
+      package = "${shellGuard}";
+      options = permissions.guard;
+    }
   ]
   # discovers the llama-swap models live, with limits from meta.llamaswap
 ++

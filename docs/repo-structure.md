@@ -165,9 +165,10 @@ NIXOS/
             │                      8 profiles as models, #low/#medium/#high/#xhigh/#noreasoning
             │                      variants from each spec's efforts. Plus llama-server:9931
             │                      (discovery ON) sidecar provider.
-            ├── permissions.nix    last-match-wins rules + `guards` appended to every agent
-            │                      (AGENTS.md/config/secrets/git push) + 5 M2 agents
-            │                      (M2.0 Isolated → M2.5 ⚠️‼️)
+            ├── permissions.nix    5 M2 agents (M2.0 Isolated → M2.5 ⚠️‼️) and their
+            │                      last-match-wins rules, table at the top
+            ├── shell-guard/       plugin for what the rules can't express: no file edits
+            │                      through the shell, Builder edits in the project only
             └── serve.nix          headless-only: `opencode serve` on 127.0.0.1:4096
                                    (reach via ssh -L)
 ```
