@@ -18,8 +18,11 @@ before changing any. The specs only add what differs here.
   host prompt cache.
 - A large `ctx` is free until it fills: the KV cache takes VRAM from the expert slots as
   it grows. Mistral ~6 KiB per token (1M = ~6 GiB), Flash-Next ~14 KiB (262k = ~3.5 GiB).
-- An 8 GiB expert pool is locked in RAM. llama-swap.service has LimitMEMLOCK=infinity; a
-  user shell has 8 MiB, so a run by hand prints "mlock failed" and works anyway.
+- An 8 GiB expert pool is locked in RAM. Specs with `modePin` use the boot mode's
+  `meldesktop.llm.expertPinMiB` (`modules/modes/specialisations.nix`): 16 GiB in headless,
+  8 elsewhere, since igpu already idles at ~16 of 32 GiB. llama-swap.service has
+  LimitMEMLOCK=infinity; a user shell has 8 MiB, so a run by hand prints "mlock failed"
+  and works anyway.
 - `maxOutput` must be the launcher's `-n`. Without one OpenCode asks for 32000 tokens,
   less than `xhigh` needs, and the fork answers 400.
 - `MOE_PREFILL_RING_CACHE_GB` does nothing with a `.rama` model.
@@ -53,10 +56,12 @@ python3 $R sidecar mtp-$N-Q8_0.gguf mtp-$N-Q8_0.pool.gguf
   the draft takes 1.7 GiB of VRAM, hence `DYN_FIT_MB`.
 - **`BOOST`** favours experts already on the GPU, which changes the output. Upstream
   measured on thinking text: 1 = KL 0.003 and 66 t/s, 1.25 = 0.012 and 76, 1.5 = 0.019
-  and 82. Their default moved to 1.5, so every variant here sets its own.
-- **`THREADS` and `MTP_N`** stay at the launcher's 8 and 1. Q4 at boost 1.25, one run each
-  (2026-12-30, decode t/s): 8 threads 86 with one draft token and 72 with two; 16 threads
-  39 and 47.
+  and 82. Every variant here turns it off, except `-Base`, which leaves the launcher's
+  default (1.5) alone.
+- **`THREADS` and `MTP_N`** stay at the launcher's 8 and 1, on CPUs 0-15. Boost off
+  (2026-12-30, decode t/s, noise ~4 %): 95. 16 threads on 0-15 gave 76, because nothing is
+  left for the disk and upload threads; with two draft tokens and 8 GiB locked, 64. E-cores
+  and more locked RAM gained nothing: the CPU experts are already close to the RAM's speed.
 - **`MOE_DYN_PRED=2`**: with 1, 11 uploads per call found no free slot.
   `MOE_DYN_PRED_PICK_US=130` is the measured time per CPU expert; at the default of 68
   the upload window closed before the predictions arrived.
@@ -72,9 +77,13 @@ mrfakename/Qwen3.8-Flash-Next-abliterated-GGUF.
 
 - `flash-next-mtp.pool.gguf` puts the draft head's experts in the same RAM pool as the
   model's. Upstream measured +4.5 % decode.
-- Sweep on this machine (2026-11-27, decode t/s, noise ~8 %): P-cores 0-15 with the
-  launcher's `-t 8` ~90, not pinned 82-89, `-t 6` 73, three draft tokens 52, `-t 12` no
-  gain. Boost 2.0 gave 96-100 for 16 % more KL divergence on code: not worth it.
+- Threads and locked RAM (2026-12-30, headless, boost off, 4 rounds, decode t/s, noise
+  ~3 %): `-t 8` on CPUs 0-15 103 with 8 GiB locked and 108 with 16; `-t 16` on all CPUs
+  with `MOE_FUSED_DN_ROWS=64` and 16 GiB 114. Never fill the CPU list with threads: 16 on
+  0-15 gave 63. Binding threads to cores made prompts 30 % slower. No gain: 20 GiB,
+  `MOE_DYN_DMA`. Worse: one draft token. Full report: `~/tune-1231/REPORT.md`.
+- Boost 2.0 (2026-11-27, before several fork updates): 96-100 t/s against ~90, for 16 %
+  more KL divergence on code. Not worth it.
 - The launcher sets no tool-call grammar, so calls are free-form XML, with booleans often
   as `True`. If a model repeats a failing call, replay the session with `logprobs: true`
   to see the raw text; the parser may be at fault.

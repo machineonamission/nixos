@@ -30,7 +30,10 @@ let
           "xhigh"
           "max"
         ];
-        cpus = "0-15";
+        # The CPU experts are limited by arithmetic, so the E-cores help: 16 threads, not
+        # pinned, because the disk and upload threads need free CPUs too. Block size below.
+        args = [ "-t 16" ];
+        modePin = true;
         image = true;
       }
       // args
@@ -65,6 +68,8 @@ let
     # `max` thinking in chunks on the OpenAI endpoint; keep thinking on for compaction
     MOE_THINK_CHAIN_OPENAI = 1;
     MOE_COMPACT_THINKING = 1;
+    # smaller blocks of CPU work, so a slow E-core doesn't hold up the end of a layer
+    MOE_FUSED_DN_ROWS = 64;
   };
 
   # The model's own expert routing, instead of preferring experts already on the GPU.
