@@ -251,8 +251,43 @@
         "nixpkgs-unstable": "nixpkgs-unstable",
         "opencode": "opencode",
         "rama": "rama",
+        "sp11-fw": "sp11-fw",
+        "sp11-linux": "sp11-linux",
         "strata": "strata",
-        "sunbird-flake": "sunbird-flake"
+        "sunbird-flake": "sunbird-flake",
+        "surface-pro-11": "surface-pro-11"
+      }
+    },
+    "sp11-fw": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798706068,
+        "narHash": "sha256-cknPDSKTE1OdQnoX+pQWsbzVUQPmu8CH2tOrGjMch18=",
+        "owner": "machineonamission",
+        "repo": "sp11-firmware",
+        "rev": "1149542981e3764163937487470b9497743ef336",
+        "type": "github"
+      },
+      "original": {
+        "owner": "machineonamission",
+        "repo": "sp11-firmware",
+        "type": "github"
+      }
+    },
+    "sp11-linux": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1788653102,
+        "narHash": "sha256-KO8ThItsFDJfnK5Ba1BKIeyB0vgcG55h3a+/1+5BFlo=",
+        "owner": "turbineBMW",
+        "repo": "surface-pro-11-linux",
+        "rev": "15e590c3c3298dd75a0b79256efa815c15dc0897",
+        "type": "github"
+      },
+      "original": {
+        "owner": "turbineBMW",
+        "repo": "surface-pro-11-linux",
+        "type": "github"
       }
     },
     "strata": {
@@ -287,6 +322,29 @@
       "original": {
         "owner": "Kalkaro",
         "repo": "sunbird-flake",
+        "type": "github"
+      }
+    },
+    "surface-pro-11": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ],
+        "sp11-linux": [
+          "sp11-linux"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798711597,
+        "narHash": "sha256-66EA8tPuYc8mnnJ0Z420uPS9LCyuC9WYc5cFWz+9Qxc=",
+        "owner": "machineonamission",
+        "repo": "nixos-surface-pro-11",
+        "rev": "752ec50efcaacb5a8e818a5b1518881b4178f966",
+        "type": "github"
+      },
+      "original": {
+        "owner": "machineonamission",
+        "repo": "nixos-surface-pro-11",
         "type": "github"
       }
     }

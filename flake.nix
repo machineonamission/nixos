@@ -73,6 +73,32 @@
       url = "github:Niko1221/Strata/v0.2.29";
       flake = false;
     };
+    # Surface Pro 11 (X1E80100) kernel port + platform bits for MelTab1:
+    # kernel/port-7.3/{config,sp11-port-7.3.patch}, rootfs services + udev,
+    # audio UCM/filter-chain sources, firmware manifests. Source-only, MIT;
+    # bump with `nix flake update sp11-linux` (full kernel rebuild).
+    # Consumed by the surface-pro-11 input below; see docs/meltab1-migration.md.
+    sp11-linux = {
+      url = "github:turbineBMW/surface-pro-11-linux";
+      flake = false;
+    };
+    # PRIVATE (netrc token required, see README): the non-redistributable
+    # Denali firmware blobs (GPU, DSPs, video codec) + light sensor configuration.
+    sp11-fw = {
+      url = "github:machineonamission/sp11-firmware";
+      flake = false;
+    };
+    # SP11 NixOS modules (kernel, boot, audio, cameras, face unlock), extracted
+    # from this repo for reuse (2026-12-30). We keep our own sp11-linux/sp11-fw inputs and make
+    # the module follow them: one lock, one kernel store path, and the private
+    # firmware never leaves this repo. Local dev: add
+    #   --override-input surface-pro-11 path:/home/melody/Projects/nixos-surface-pro-11
+    # to the build (never commit a path: input).
+    surface-pro-11 = {
+      url = "github:machineonamission/nixos-surface-pro-11";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+      inputs.sp11-linux.follows = "sp11-linux";
+    };
     # llama-proxy-cache ("lpcache"): KV-slot-cache-aware proxy in front of one
     # llama.cpp/rama server. Not a service of its own: llama-swap's `-kv` model
     # variants exec it in front of the real server (modules/llm/llama-proxy-cache/
@@ -124,8 +150,13 @@
 
       # One host = one directory under ./hosts + one line here. sharedModules
       # every host wants (agenix) is wired here so a new host cannot forget it.
+      # `system` defaults to the x86_64 desktop/laptop; MelTab1 (aarch64
+      # tablet) passes its own.
       mkSystem =
-        { modules }:
+        {
+          system ? "x86_64-linux",
+          modules,
+        }:
         nixpkgs-unstable.lib.nixosSystem {
           inherit system;
           # `self` is deliberately NOT in specialArgs: a module forcing self
@@ -182,12 +213,23 @@
         ];
       };
 
-      # MelTab1 (Surface, Arch + occamy): consumes this repo from its own
-      # standalone home-manager flake (~/Projects/tablet-home). It builds the
-      # same generated ~/.config/opencode by importing this module:
+      # MelTab1: Surface Pro 11 OLED (Snapdragon X1E80100, aarch64). Boots a
+      # turbineBMW sp11 kernel (the surface-pro-11 input); HM is
+      # wired up here (Phase 4 — the old standalone tablet-home flake is
+      # retired; see hosts/desktop/meltab1/home.nix).
+      nixosConfigurations.MelTab1 = mkSystem {
+        system = "aarch64-linux";
+        modules = [
+          ./hosts/desktop/meltab1/configuration.nix
+          inputs.home-manager.nixosModules.home-manager
+        ];
+      };
+
+      # Any future host that isn't NixOS (like the tablet before the NixOS
+      # install, or a phone) can consume the same opencode module from its own
+      # standalone home-manager flake:
       #   programs/imports = [ inputs.m2.homeManagerModules.opencode ]
       #   m2.opencode.host = "tablet"; (+ package from its own inputs)
-      # Same for any future host that isn't NixOS.
       homeManagerModules.opencode = ./modules/llm/opencode/hm-module.nix;
       homeManagerModules.default = self.homeManagerModules.opencode;
     };

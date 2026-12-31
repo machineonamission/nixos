@@ -61,7 +61,7 @@ in
     # "opencode-models-discovery@latest" # only the llama-server provider uses it now
     "@machineonamission/opencode-resume@latest" # resume interrupted turns from the composer; source: github.com/machineonamission/opencode-resume-plugin
     "opencode-todolist@latest"
-    # todo, disable on dcpEnable==false 
+    # todo, disable on dcpEnable==false
     "@tarquinen/opencode-dcp@latest"
     # the permissions that rules can't express
     {
@@ -70,8 +70,7 @@ in
     }
   ]
   # discovers the llama-swap models live, with limits from meta.llamaswap
-++
-  [
+  ++ [
     {
       package = "@machine-squared/llama-claw@latest";
       # opencode has no ffmpeg on its PATH, hence the store path
@@ -83,7 +82,7 @@ in
               if flavor == "desktop" then "http://localhost:9930/v1" else "https://llama-swap.melhome.me/v1";
             apiKey = "{file:${secrets}/llama-swap-key}";
           };
-        
+
         };
       }
       // lib.optionalAttrs (ffmpeg != null) {
@@ -100,16 +99,20 @@ in
     # "${home}/.config/opencode/M2-GIT-GITHUB.md"
   ];
 
-  compaction = if dcpEnabled then {
-    auto = false;
-    buffer = 0;
-    background = false;
-  } else {
-    auto = true;
-    buffer = "10%";
-    # tested: this fires additional requests in the background to generate summaries. they do share the cache, but it would work better with multislot/parallel generation. turning off until slots > 1.
-    background = false; 
-  };
+  compaction =
+    if dcpEnabled then
+      {
+        auto = false;
+        buffer = 0;
+        background = false;
+      }
+    else
+      {
+        auto = true;
+        buffer = "10%";
+        # tested: this fires additional requests in the background to generate summaries. they do share the cache, but it would work better with multislot/parallel generation. turning off until slots > 1.
+        background = false;
+      };
 
   experimental = {
     portable_shell_scanner = true;
@@ -121,8 +124,7 @@ in
       url = secret "ha-mcp-url";
     };
   };
-   
- 
+
   # Repositories are cloned by OpenCode itself, on each machine.
   references = {
     opencode-v2 = {
@@ -164,10 +166,6 @@ in
       path = "~/Projects/rama";
       description = "Fork of llama.cpp made by Ruby (ruriww) with optimizations for Qwen3.8-Flash-Next and other large MoE based LLMs for consumer nvidia GPUs. It is Linux+CUDA only.";
     };
-    knowledge-base = {
-      path = "~/Projects/your knowledge base";
-      description = "Legacy LLM-maintained 'knowledge base' that should mostly be kept in opencode memories now.";
-    };
     nixos-config = {
       path = "/home/melody/nixos";
       description = "Local NixOS system configuration.";
@@ -187,6 +185,13 @@ in
     m2-git-github = {
       path = "${home}/.config/opencode/M2-GIT-GITHUB.md";
       description = "Docs for the way git/github auth is set up for the agent.";
+    };
+  }
+  // lib.optionalAttrs isDesktop {
+    # only cloned on the desktop
+    knowledge-base = {
+      path = "~/Projects/your knowledge base";
+      description = "Legacy LLM-maintained 'knowledge base' that should mostly be kept in opencode memories now.";
     };
   };
 }

@@ -9,7 +9,7 @@ one new host directory + one outputs line in `flake.nix`.
 | **MelDesktop3** | x64 desktop (RTX 4070 Ti Super, llama.cpp/llama-swap host) | `sudo ./scripts/deploy.sh` (rsync → /etc/nixos) or `sudo nixos-rebuild switch --flake .#MelDesktop3` |
 | **MelLaptop5** | HP OMEN gaming laptop, Win11 + NixOS under WSL2 | clone this repo on it, `sudo nixos-rebuild switch --flake .#MelLaptop5` (see `hosts/desktop/mellaptop5/README.md`) |
 | **MelServer2** | HP Pavilion AIO — Immich + HA satellite/kiosk | `nixos-rebuild build --flake .#MelServer2` (preparation only; disko can wipe the disk on install) |
-| MelTab1 | Surface, Arch (occamy) — home-manager standalone | own flake `~/Projects/tablet-home`, imports `homeManagerModules.opencode` |
+| **MelTab1** | Surface Pro 11 OLED (Snapdragon X Elite, aarch64), hardware support from [nixos-surface-pro-11](https://github.com/machineonamission/nixos-surface-pro-11) | on the tablet: `sudo nixos-rebuild switch --flake ~/nixos#MelTab1` (see `docs/meltab1-migration.md`) |
 
 `scripts/test.sh` builds everything without root. Boot modes (normal/saver/igpu/
 headless) are specialisations of MelDesktop3 — see `AGENTS.md` + `docs/`.

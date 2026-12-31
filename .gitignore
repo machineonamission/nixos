@@ -4,4 +4,6 @@ result
 downloads/
 *.pem
 .claude
+# bootstrap WiFi profile with the PSK: never commit (see hosts/desktop/meltab1/configuration.nix)
+hosts/**/wifi.nix
 result-*
