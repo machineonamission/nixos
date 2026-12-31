@@ -18,31 +18,29 @@ firmware and sensor configuration stay private (`sp11-fw`).
 | Audio, volume keys | Work |
 | Cameras | Front and rear work in Firefox, through libcamera's software ISP. The hardware ISP is optional |
 | Video decode (IRIS) | Works in Firefox |
-| Speakers in Plasma's volume applet | **Untested fix**: the applet hides virtual devices, which the speaker filter chain was marked as |
-| Face unlock | **Untested fix**: enrolling got no frames, because libcamera clients reset the IR camera's links and `awk` was missing from the script that restores them |
-| Battery | **Untested fix**: `qcom_battmgr` showed the same pack twice and is blacklisted. The Surface EC holds the charge at 80% by itself |
-| Power profiles | **Untested**: patched power-profiles-daemon + CPU frequency caps |
-| Ambient light sensor | **Untested**: hexagonrpcd + patched iio-sensor-proxy |
-| HDR | **Untested**: separate `hdr` boot entry with a patched display driver |
+| Speakers in Plasma's volume applet | Fixed: the applet hides virtual devices, which the speaker filter chain was marked as. It now reports as hardware |
+| Face unlock | **Untested fix**: enrolling got no frames, because libcamera clients reset the IR camera's links and `awk` was missing from the script that restores them. The daemon runs, no face is enrolled yet |
+| Battery | Works, one battery. The Surface EC holds the charge at 80% by itself |
+| Power profiles | Work: patched power-profiles-daemon + CPU frequency caps |
+| Ambient light sensor | Works: hexagonrpcd + patched iio-sensor-proxy. Suspending with it on is untested |
+| HDR | Doesn't work: the picture is bright but washed out. Driver patches, tests and results are on the SP11 flake's `hdr` branch, see `docs/hdr.md` there |
 
-After switching **and rebooting**:
+Left to do by hand:
 
-1. One battery at 80%, and three power profiles in the battery applet. Plasma
-   hides the battery icon while it neither charges nor discharges: right-click
-   the tray > Configure System Tray > Entries > Power & Battery > Always shown.
-2. `monitor-sensor --light` reacts to a hand over the sensor. If not:
-   `journalctl -b -u sp11-sensors -u iio-sensor-proxy`.
-3. `sudo facelock enroll --user melody --label primary`, then lock the screen.
-4. The speakers are listed in the volume applet.
-5. Reboot into the `hdr` entry: display settings offer HDR. Black screen there
-   = hold the power button and pick the default entry again.
-6. KWallet asks for a password at login as long as its password differs from the
+1. `sudo facelock enroll --user melody --label primary`, then lock the screen.
+2. Suspend and resume once, then `monitor-sensor --light` should still react to a
+   hand over the sensor. If not: `journalctl -b -u sp11-sensors -u iio-sensor-proxy`.
+3. KWallet asks for a password at login as long as its password differs from the
    login password. KWalletManager > kdewallet > Change Password.
+
+Plasma hides the battery icon while it neither charges nor discharges:
+right-click the tray > Configure System Tray > Entries > Power & Battery >
+Always shown.
 
 Black screen but SSH works:
 `journalctl -k -b | grep -E '3da0000.iommu|adreno'`.
 
-Still open: charge limit, Flex Keyboard pairing, hardware camera ISP.
+Still open: HDR, charge limit, Flex Keyboard pairing, hardware camera ISP.
 
 ## Decisions (2026-12-21)
 
@@ -92,7 +90,7 @@ Still open: charge limit, Flex Keyboard pairing, hardware camera ISP.
 - [x] **Phase 0** — research + this plan + branch scaffold (kernel/firmware/boot module, host config, flake plumbing).
 - [x] **Phase 1 — boots + desktop + core HW**: Gen-4 live (see status snapshot). Plasma 6/SDDM Wayland, WiFi/BT, touch/pen (`iptsd`), suspend, fonts, headless SSH — all working.
 - [x] **Phase 1.5 — audio**: done + verified (UCM overlay pkg via `ALSA_CONFIG_UCM2`, wireplumber no-suspend, filter-chain; default sink `surface_pro_11_speakers`). Ears-on loudness check pending.
-- [ ] **Phase 2 — sensors/ISP/face**: face unlock **done** (facelock packaged in the flake repo; enrollment pending). Cameras **done** via the software ISP (SP11 flake `modules/camera.nix`); the hardware ISP needs `camss-icp` kernel patches, `CAMERA_ICP.mbn` and Windows tuning data. Light sensor and power profiles written, see the status table. Charge limit and Flex Keyboard — pending.
+- [ ] **Phase 2 — sensors/ISP/face**: face unlock **done** (facelock packaged in the flake repo; enrollment pending). Cameras **done** via the software ISP (SP11 flake `modules/camera.nix`); the hardware ISP needs `camss-icp` kernel patches, `CAMERA_ICP.mbn` and Windows tuning data. Light sensor and power profiles **done**. Charge limit and Flex Keyboard — pending.
 - [ ] **Phase 3 — apps**: FEX-Emu (package? not in nixpkgs — port `pkgbuilds/fex-emu-wine` + upstream CMake build), native arm64 Steam (Steam Frame client + Proton ARM64; `arch/pkgbuilds/steam-arm64` PKGBUILD to port), Affinity under wine-proton (compat/wine-apps is x86 — needs rework for binfmt+FEX).
 - [ ] **Phase 4 — polish**: banding fix (`sp11-fix-banding`, remodeset 120→60→120 at autostart), ksystemstats Adreno patch, Plasma Keyboard layout + ydotool, HM convergence, agenix, fwupd for firmware updates.
 
