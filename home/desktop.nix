@@ -29,6 +29,8 @@ in
 
   home.packages = [
     sunbird # Discord Phoenix + Sunbird client mod
+    pkgs.posy-cursors # Posy's Improved Cursors (share/icons/Posy_Cursor*)
+    pkgs.atkinson-hyperlegible-next # 2024 revision of Atkinson Hyperlegible
   ];
 
   programs.zed-editor = {
