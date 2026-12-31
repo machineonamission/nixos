@@ -78,6 +78,14 @@ in
         type = lib.types.ints.positive;
         description = "llama-swap globalTTL (seconds) for this mode; per-model `ttl` specs still win.";
       };
+      # RAM the tiered runtime locks for experts, for specs with `modePin` (the
+      # others keep their launcher's 8 GiB). What is left holds the unlocked experts,
+      # so a desktop needs the smaller value.
+      expertPinMiB = lib.mkOption {
+        readOnly = true;
+        type = lib.types.ints.positive;
+        description = "Locked expert RAM (MiB) for tiered models with `modePin` in this mode.";
+      };
       # Device the title models run on (llama-swap/helpers.nix `title`). In
       # saver/igpu the desktop itself renders on the iGPU, so the titles must
       # not: a Vulkan0 title gen queues behind the compositor (~9 t/s measured,
@@ -121,7 +129,7 @@ in
     #              (128 MiB). Nothing else competes here, so models stay warm
     #              up to 90 min.
     meldesktop.llm = {
-      # /mnt/scratch is a spare ~900gb ssd. hoping to take load off main ssd 
+      # /mnt/scratch is a spare ~900gb ssd. hoping to take load off main ssd
       slotStore = "/mnt/scratch/lpcache";
       fitTarget =
         {
@@ -137,6 +145,16 @@ in
           saver = 600;
           igpu = 3600;
           headless = 5400;
+        }
+        .${mode};
+      # igpu idles at ~16 of 32 GiB, because the desktop's "VRAM" is system RAM there.
+      # Only headless has room for more than 8 GiB.
+      expertPinMiB =
+        {
+          normal = 8192;
+          saver = 8192;
+          igpu = 8192;
+          headless = 16384;
         }
         .${mode};
       # The iGPU is free for titles in normal/headless; in saver/igpu the

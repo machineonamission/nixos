@@ -58,9 +58,6 @@ let
     );
 
   commonEnv = {
-    # Prefer experts already on the GPU. Faster, but changes the routing, so it is off
-    # unless a variant asks for it (the launcher's default is 1.5).
-    BOOST = 1;
     # upload predicted experts early: free slots per layer, and us per CPU expert
     MOE_DYN_PRED = 2;
     MOE_DYN_PRED_PICK_US = 130;
@@ -68,6 +65,9 @@ let
     MOE_THINK_CHAIN_OPENAI = 1;
     MOE_COMPACT_THINKING = 1;
   };
+
+  # The model's own expert routing, instead of preferring experts already on the GPU.
+  exactRouting.BOOST = 1;
 
   q4 = {
     name = "RAMA NemoChonk (unsloth Q4)";
@@ -84,11 +84,15 @@ let
       "gsq"
     ];
     files = link (ramaSet "${base}-GSQ-RCO-IQ3_S" ++ sidecars);
+    env = exactRouting;
   };
 in
 {
   vram = {
-    "Mistral-5-Nano-Tiered" = mistral (q4 // { env.BOOST = "1.25"; });
+    "Mistral-5-Nano-Tiered" = mistral (q4 // { env = exactRouting; });
+
+    # the launcher's own boost (1.5): faster, but it changes the routing
+    "Mistral-5-Nano-Tiered-Base" = mistral (q4 // { name = "RAMA NemoChonk (Q4, base args)"; });
 
     "Mistral-5-Nano-Tiered-GSQ" = mistral gsq;
 
@@ -113,7 +117,7 @@ in
           "mistral"
           "dflash"
         ];
-        env = {
+        env = exactRouting // {
           DFLASH_FILE = "${dir}/nemochonk-dblaze2-v2-step4000-q8_0.gguf";
           DFLASH_N = 2;
           # VRAM kept free for the draft, which really takes ~1.7 GiB: 1024 ran out of

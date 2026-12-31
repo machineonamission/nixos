@@ -33,7 +33,13 @@ let
     inherit (catalog) compactionHeadroomPct;
     # llama-cpp-src = inputs.llama-cpp;
     rama-src = inputs.rama;
-    inherit (config.meldesktop.llm) fitTarget titleDevice slotStore; # per-mode --fit headroom / title device / shared KV slot dir
+    # per-mode --fit headroom / locked expert RAM / title device, and the shared KV slot dir
+    inherit (config.meldesktop.llm)
+      fitTarget
+      expertPinMiB
+      titleDevice
+      slotStore
+      ;
   };
   cfg = config.services.llama-swap;
 

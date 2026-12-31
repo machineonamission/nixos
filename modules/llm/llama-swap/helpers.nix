@@ -10,6 +10,7 @@
   rama-src, # flake input `rama` (the ruriww fork, flake = false)
   strata-pkgs, # modules/llm/strata — Strata engine/python packaging + launchers (this file keeps only the entry kind)
   fitTarget, # meldesktop.llm.fitTarget: the mode's --fit headroom (MiB); a spec's `fitt` overrides
+  expertPinMiB, # meldesktop.llm.expertPinMiB: locked expert RAM for tiered specs with `modePin`
   titleDevice, # meldesktop.llm.titleDevice: "Vulkan0" (iGPU idle) or "cpu" (desktop owns the iGPU: saver/igpu)
   compactionHeadroomPct, # models/default.nix: reply room below ctx when a spec has no inputLimit
   lpcache, # llama-proxy-cache package (kvEntry: KV slot-cache proxy variant)
@@ -152,6 +153,7 @@ let
     let
       fork = "${rama-src}/launch/${s.forkDir}";
       extraMargin = lib.max 0 (fitTarget - 128); # 128 MiB is the launchers' own
+      env = lib.optionalAttrs s.modePin { MOE_POOL_PIN_MB = expertPinMiB; } // s.env;
     in
     pkgs-llama.runCommand "rama-serve-${id}" { meta.mainProgram = "rama-serve-${id}"; } ''
       share=$out/share/rama-serve
@@ -173,7 +175,7 @@ let
       head -1 "$srv" | grep -q '^#!' || { echo "tieredServe: ${s.forkDir}/serve.sh has no shebang" >&2; exit 1; }
       grep -q '^exec "' "$srv" || { echo "tieredServe: ${s.forkDir}/serve.sh has no top-level exec line" >&2; exit 1; }
       cat > env.top <<'EOF'
-      ${lib.toShellVars s.env}
+      ${lib.toShellVars env}
       EOF
       sed -i '/./s/^/export /' env.top
       cp env.top env.exec
