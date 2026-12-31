@@ -46,6 +46,12 @@
     cp -r ${inputs.sp11-fw}/microsoft $out/lib/firmware/qcom/x1e80100/microsoft
     chmod -R a+rX $out
   '';
+  # Ambient light sensor: Microsoft's sensor configuration, private as well
+  hardware.surfacePro11.sensors.config = "${inputs.sp11-fw}/sensors";
+
+  # Extra boot entry with the experimental HDR display driver. It drives the
+  # only screen, so the default entry keeps the known-good one.
+  specialisation.hdr.configuration.hardware.surfacePro11.hdr.enable = true;
 
   nixpkgs.config.allowUnfree = true; # linux-firmware (ath12k WiFi fw)
 
@@ -135,7 +141,7 @@
   # TODO later phases: system agenix identity (`age.identityPaths =
   # [ "/etc/age/MelTab1.key" ]` + secrets.nix recipient dance — only needed
   # for root-owned secrets; melody's HM secrets use ~/.config/age/keys.txt,
-  # see ./home.nix), fwupd, power-profiles-daemon.
+  # see ./home.nix), fwupd.
 
   # Do NOT bump this on upgrades; it pins stateful defaults to the install release.
   system.stateVersion = "26.11";

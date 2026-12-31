@@ -261,11 +261,11 @@
     "sp11-fw": {
       "flake": false,
       "locked": {
-        "lastModified": 1798702990,
-        "narHash": "sha256-DPK3LZ9/yWjBknOMUjZRBQH/nDfAP30nZ69Afnh/xmg=",
+        "lastModified": 1798706068,
+        "narHash": "sha256-cknPDSKTE1OdQnoX+pQWsbzVUQPmu8CH2tOrGjMch18=",
         "owner": "machineonamission",
         "repo": "sp11-firmware",
-        "rev": "a522203d006d7c644100566fdc7ac19940d187df",
+        "rev": "1149542981e3764163937487470b9497743ef336",
         "type": "github"
       },
       "original": {
@@ -335,11 +335,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798703531,
-        "narHash": "sha256-jV+PXj/7dHdwUUn/NfbY70ZMTcsS71zkmNbLF/cjf4U=",
+        "lastModified": 1798706267,
+        "narHash": "sha256-IEprKCVRA/1NBRLzUrnIPClZD5fqxcN8i8/RSsF8Bl8=",
         "owner": "machineonamission",
         "repo": "nixos-surface-pro-11",
-        "rev": "094352b49a1135dca4e8d9a18354a331d387e930",
+        "rev": "e34cac0a2913965373dee722ded69de7ee437d87",
         "type": "github"
       },
       "original": {
