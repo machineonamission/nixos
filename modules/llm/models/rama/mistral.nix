@@ -92,7 +92,7 @@ in
     "Mistral-5-Nano-Tiered" = mistral (q4 // { env = exactRouting; });
 
     # the launcher's own boost (1.5): faster, but it changes the routing
-    "Mistral-5-Nano-Tiered-Base" = mistral (q4 // { name = "RAMA NemoChonk (Q4, base args)"; });
+    "Mistral-5-Nano-Tiered-Base" = mistral (q4 // { name = "RAMA NemoChonk (base args)"; });
 
     "Mistral-5-Nano-Tiered-GSQ" = mistral gsq;
 
@@ -100,9 +100,8 @@ in
     "Nemochonk-Highctx" = mistral (
       gsq
       // {
-        name = "RAMA NemoChonk (1M ctx)";
-        ctx = 1048576;
-        maxOutput = 256000;
+        name = "RAMA NemoChonk (high ctx)";
+        ctx = 432000;
       }
     );
 
