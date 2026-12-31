@@ -29,6 +29,7 @@
     ripgrep
     rsync
     unzip
+    claude-code
   ];
 
   programs.home-manager.enable = true;
