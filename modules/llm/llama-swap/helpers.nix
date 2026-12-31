@@ -36,14 +36,9 @@ let
         ];
     });
 
-  # nixpkgs' llama-cpp vulkan build is broken as of 1.2.0 (NixOS/nixpkgs#607336):
-  # the Vulkan backend now builds shaderc itself via CMake FetchContent, which
-  # dies in the networkless sandbox. Upstream fix is NixOS/nixpkgs PR #605331 —
-  # ported here verbatim until nixpkgs ships it (then delete this + the
-  # overrideAttrs below and `nix flake update nixpkgs-unstable`).
-  # The four revs are the pins in llama.cpp's ggml/src/ggml-vulkan/cmake/
-  # shaderc/sources.json: re-check them against that file whenever llama-cpp
-  # in nixpkgs bumps, or the configure step fails with a version error.
+  # nixpkgs' vulkan build fetches shaderc at configure time and fails in the
+  # sandbox (nixpkgs#607336, fix in PR #605331): drop this once that lands. The
+  # revs must match ggml/src/ggml-vulkan/cmake/shaderc/sources.json.
   shadercDeps =
     let
       inherit (pkgs-llama) fetchFromGitHub runCommand;
@@ -102,14 +97,9 @@ let
         }
       );
 
-  # The fork is CUDA-only (its trellis quants, fusions and KV lending are CUDA
-  # kernels; Vulkan is untested there). libllama calls into the CPU backend
-  # directly (fused MoE expert op), so it can't be a dlopen'd backend: one CPU
-  # backend linked in, built for the i7-14700K (Raptor Lake: AVX2 + AVX-VNNI, no
-  # AVX-512). All listed explicitly: in the Nix sandbox (SOURCE_DATE_EPOCH set)
-  # ggml turns its default ISA flags off.
-  # Only its llama-* executables are exposed, renamed rama-* (llama-server →
-  # rama-server), so it sits next to `llama-cpp` in systemPackages without colliding.
+  # The fork is CUDA-only and calls the CPU backend directly, so that backend is
+  # linked in, not dlopened. ISA flags are explicit (14700K: AVX2 + AVX-VNNI)
+  # because ggml turns its defaults off in the Nix sandbox. Binaries become rama-*.
   llama-cpp-rama-unwrapped = build rama-src { useCuda = true; } (
     map (isa: lib.cmakeBool "GGML_${isa}" true) [
       "SSE42"
@@ -119,7 +109,7 @@ let
       "F16C"
       "BMI2"
       "AVX_VNNI"
-      # mistral nemochonk
+      # CPU-mapped VRAM, for the tiered runtime's direct stores
       "CUDA_RM_MAP"
     ]
   );
@@ -155,19 +145,13 @@ let
         name = baseNameOf (src.file or src.url);
       };
 
-  # serve-<id>: the fork's own serve.sh for one tiered model (its MOE_* tuning,
-  # chat template and expert pins stay in the fork). The fork keeps each model's
-  # launcher in launch/<forkDir>/ and resolves its files relative to itself —
-  # model GGUFs under $HERE/../.., chat_template.jinja and expert-pins.txt next
-  # to serve.sh — so share/ mirrors that depth, and s.files (the tiered model
-  # spec) maps each name serve.sh expects under models/ to its source.
-  # A differently tiered GGUF needs its own serve.sh (its -ot pattern and pins
-  # are tied to one tier layout). Extra args go to llama-server last (e.g.
-  # --port, overriding serve.sh's 8080).
+  # rama-serve-<id>: the fork's launch/<forkDir>/serve.sh with our `env` and the
+  # model files linked where it looks for them (share/ mirrors the repo layout).
   tieredServe =
     id: s:
     let
       fork = "${rama-src}/launch/${s.forkDir}";
+      extraMargin = lib.max 0 (fitTarget - 128); # 128 MiB is the launchers' own
     in
     pkgs-llama.runCommand "rama-serve-${id}" { meta.mainProgram = "rama-serve-${id}"; } ''
       share=$out/share/rama-serve
@@ -180,40 +164,26 @@ let
         fork + "/expert-pins.txt"
       )) "ln -s ${fork}/expert-pins.txt $share/launch/${s.forkDir}/expert-pins.txt"}
       patchShebangs $share/launch/${s.forkDir}/serve.sh
-      ${lib.optionalString (s.env != null && s.env != { }) ''
-        # The env block goes in TWICE, because launchers read env at two
-        # layers and each needs the exports before it:
-        #  - right after the shebang: a launcher's own knobs are read there
-        #    with ${"VAR:-default"} and drive its logic, not just llama-server's
-        #    env (Mistral-5-Nano parses LEVEL and RING itself and derives
-        #    MOE_* exports and even CLI args from them — exporting them only
-        #    before exec would be read by nothing: they are not llama-server
-        #    variables).
-        #  - right before the final exec: the later export wins, so this
-        #    defeats serve.sh's own hardcoded exports (Qwen3.8-Flash-Next's
-        #    MOE_* baseline).
-        # The exec's argv differs per launcher (Qwen3.8 execs "$SRV", Mistral
-        # execs "$BIN"), so inject before the first line that starts `exec "`
-        # rather than matching one literal; fail the build if either anchor
-        # (shebang / exec line) is missing. Redundant exports are harmless:
-        # `${"VAR:-"}` reads take the top copy, the final exports win regardless.
-        # Plain flags need no patch: serve.sh appends "$@" to llama-server's
-        # args and the last one wins.
-        envs=$out/.tiered-envs
-        ${lib.concatStrings (
-          lib.mapAttrsToList (k: v: ''
-            printf 'export %s=%s\n' ${lib.escapeShellArg k} ${lib.escapeShellArg (toString v)} >> $envs
-          '') (s.env or { })
-        )}
-        srv=$share/launch/${s.forkDir}/serve.sh
-        grep -q '^exec "' "$srv" || { echo "tieredServe: ${s.forkDir}/serve.sh has no top-level exec line to inject env before" >&2; exit 1; }
-        head -1 "$srv" | grep -q '^#!' || { echo "tieredServe: ${s.forkDir}/serve.sh does not start with a shebang" >&2; exit 1; }
-        awk -v e="$envs" '{if (!done && $0 ~ /^exec "/) {while ((getline l < e) > 0) print l; done = 1} print}' "$srv" > "$srv.new"
-        { head -n1 "$srv.new"; cat "$envs"; tail -n +2 "$srv.new"; } > "$srv.new2"
-        mv "$srv.new2" "$srv"
-        chmod 755 "$srv"
-        rm "$envs" "$srv.new"
+      # `env` goes in twice: after the shebang, where a launcher reads its own knobs
+      # (BOOST, THREADS, ...), and before the exec, where it overrides the launcher's
+      # hardcoded MOE_* exports. The launchers size their VRAM margin for a card nothing
+      # else uses; modes with a desktop on it add their fitTarget to that.
+      # (Flags need no patch: serve.sh appends "$@", and the last one wins.)
+      srv=$share/launch/${s.forkDir}/serve.sh
+      head -1 "$srv" | grep -q '^#!' || { echo "tieredServe: ${s.forkDir}/serve.sh has no shebang" >&2; exit 1; }
+      grep -q '^exec "' "$srv" || { echo "tieredServe: ${s.forkDir}/serve.sh has no top-level exec line" >&2; exit 1; }
+      cat > env.top <<'EOF'
+      ${lib.toShellVars s.env}
+      EOF
+      sed -i '/./s/^/export /' env.top
+      cp env.top env.exec
+      ${lib.optionalString (extraMargin > 0) ''
+        echo 'export MOE_DYN_FIT_MB=$((MOE_DYN_FIT_MB + ${toString extraMargin}))' >> env.exec
       ''}
+      awk '/^exec "/ && !done { while ((getline l < "env.exec") > 0) print l; done = 1 }
+           { print }
+           NR == 1 { while ((getline l < "env.top") > 0) print l }' "$srv" > serve.new
+      cat serve.new > "$srv"
       ${lib.concatStrings (
         lib.mapAttrsToList (
           name: src: "mkdir -p $share/models/${lib.dirOf name}\nln -s ${fileOf src} $share/models/${name}\n"
@@ -226,20 +196,10 @@ let
       EOF
       chmod +x $out/bin/rama-serve-${id}
     '';
-  # withHf: llama-server behind a launcher that does two things llama.cpp won't:
-  #
-  # 1. Hugging Face auth. llama.cpp only reads $HF_TOKEN (or -hft), never
-  #    huggingface_hub's token file, so the launcher resolves it the way the `hf`
-  #    CLI does: $HF_TOKEN, else the systemd credential `hf-token` (llama-swap/
-  #    default.nix loads melody's `hf auth login` token, the service can't read
-  #    /home), else $HF_TOKEN_PATH, else $HF_HOME/token (~/.cache/huggingface/token).
-  #    A token gives gated repos and higher rate limits; without one, public
-  #    downloads still work.
-  # 2. Download progress in the logs. llama.cpp draws its progress bar only on a
-  #    TTY, and llama-swap captures output through a pipe. So while partial
-  #    downloads (*.downloadInProgress) exist under $LLAMA_CACHE, it prints one
-  #    line per file every 5 s (size + rate). It gives up after 30 s with nothing
-  #    in progress, and dies with the server.
+
+  # llama-server launcher that finds the HF token the way the `hf` CLI does
+  # (llama.cpp only reads $HF_TOKEN) and logs download progress, which llama.cpp
+  # only draws on a TTY.
   withHf =
     name: bin:
     pkgs-llama.writeShellScript "${name}-hf" ''
@@ -290,10 +250,8 @@ let
   server = withHf "llama-server" (lib.getExe' llama-cpp "llama-server");
   ramaServer = withHf "rama-server" (lib.getExe' llama-cpp-rama "rama-server");
 
-  # Every model logs the same way (llama-swap's log view + journal, `logToStdout`
-  # in default.nix): -lv 4 = trace, one step above info (prompt-cache and slot
-  # scheduling decisions). Not 5 (debug): that logs a line per generated token.
-  # Colors are forced on: llama.cpp's `auto` sees llama-swap's pipe, not a TTY.
+  # -lv 4 = trace (prompt-cache and slot decisions); 5 logs every token. Colors are
+  # forced because llama-swap reads a pipe.
   logFlags = "-lv 4 --log-colors on --log-prefix --log-timestamps";
 
   # Where a SEPARATE draft head runs. igpu keeps 100% of the RTX VRAM for the coder.
@@ -330,36 +288,12 @@ let
     context = s.ctx;
   };
 
-  # ---- Discovery metadata (one block, every entry kind) ----------------------
-  # llama-swap serves each entry's `metadata` verbatim under `meta.llamaswap`
-  # on /v1/models — the block discovery clients (the llama-claw OpenCode
-  # plugin, opencode-models-discovery, ...) read. It is DERIVED from the spec
-  # here, once: efforts ladder, default effort, limits and thinking mode are
-  # already defined in presets.nix/models.nix, and per-model or per-kind
-  # metadata would only be a second source of truth waiting to drift.
-  #   reasoning.efforts   — levels the chat template accepts (spec `efforts`;
-  #                         [] = no selectable levels: always-thinking, or
-  #                         none at all)
-  #   reasoning.default   — the spec's default effort (`effort`); "none" =
-  #                         thinking off via chat_template_kwargs
-  #                         .enable_thinking=false (the #noreasoning variant)
-  #   reasoning.supported — false = thinking is off server-side no matter what
-  #                         the request says (voice: -rea off; audio models
-  #                         without a thinking mode): clients must not build
-  #                         effort variants. (spec `thinking`, default true)
-  #   input_limit         — the room OpenCode may spend on a prompt (its
-  #                         compaction point, compaction.buffer = 0): the
-  #                         tiered spec's inputLimit (serve.sh reserves the
-  #                         thinking + answer room), else ctx minus the
-  #                         compaction headroom — the exact rule
-  #                         llama-claw (meta.llamaswap.input_limit) and dcp.nix derive, so limits and
-  #                         DCP thresholds agree whichever path discovers them.
+  # The `metadata` block llama-swap serves under meta.llamaswap, derived from the
+  # spec in this one place. input_limit is OpenCode's compaction point. Fields:
+  # ../AGENTS.md "Discovery metadata".
   inputLimitFor = s: s.inputLimit or (s.ctx - s.ctx * compactionHeadroomPct / 100);
   metaFor = s: {
-    # max_input_tokens duplicates capabilities.context on purpose: the
-    # top-level field only exists when capabilities do, and llama-claw reads
-    # the meta key as its context fallback (selectors have no capabilities —
-    # llama-swap renders none for them).
+    # also the context-window fallback for selectors, which get no capabilities
     max_input_tokens = s.ctx;
     max_output_tokens = s.maxOutput;
     input_limit = inputLimitFor s;
@@ -370,12 +304,8 @@ let
     };
   };
 
-  # Main coder on the RTX (CUDA0), full APEX-I-NanoPlus flag set.
-  # s.rama runs it on the ruriww fork's binary: same llama-server flags (the fork
-  # has --fit/--repack/--cache-idle-slots), plus its Qwen4Exp model-graph
-  # optimizations for the Flash family. The fork is CUDA-only, so a rama model
-  # must not use igpu MTP drafts or Vulkan0 mmproj offload (image = false,
-  # mtp = null, offloadMMProj = false).
+  # Main coder on the RTX. With s.rama it runs the fork's binary, which is
+  # CUDA-only: no iGPU draft, no Vulkan mmproj.
   coder = s: {
     inherit (s) name;
     cmd = toString (
@@ -432,11 +362,7 @@ let
       // lib.optionalAttrs (s.hfFile != null) { hf_file = s.hfFile; };
   };
 
-  # Tiny always-ready title model; ttl unloads it after 120 s idle.
-  # Device is per mode (meldesktop.llm.titleDevice): Vulkan0 while the iGPU is
-  # idle (normal/headless); CPU in saver/igpu, where the desktop itself renders
-  # on the iGPU — a Vulkan title gen there queues behind the compositor
-  # (~9 t/s) and stutters the desktop. CPU form = the voice CPU convention.
+  # Tiny title model, unloaded after 120 s idle. Device per mode (titleDevice).
   title = s: {
     inherit (s) name;
     cmd = toString [
@@ -460,23 +386,9 @@ let
     metadata = metaFor s;
     capabilities = capabilities s;
   };
-  # Home Assistant voice model. ttl and VRAM claim are set in llama-swap/default.nix
-  # from the spec (presets.nix voiceModel): the CPU one pins 600 s idle, the GPU
-  # one inherits the mode's globalTTL.
-  # Benchmarked 2026-11-27 on the real HA Assist request (~7.8k-token prompt,
-  # 50 tools): the iGPU is ~2x SLOWER than the CPU here (Qwen3.5-4B: Vulkan0
-  # 48 t/s prefill / 4.6 t/s gen vs CPU 143 / 11), and it is busy rendering the
-  # desktop/video in saver mode anyway, so this deliberately avoids it.
-  # Pinning to the P-cores is worth ~20% generation speed. ngram-mod speculation
-  # is lossless and ~5% faster (tool-call JSON repeats names from the prompt); a
-  # Qwen3.5-0.8B draft model was slower (≈0% acceptance), no MTP head in the GGUF.
-  #
-  # device = "cuda": the same model fully on the RTX, for when no coder holds it
-  # (loads on demand through the `jarvis` selector; any coder evicts it via the
-  # capacity router, and the mode's globalTTL unloads it when left alone).
-  # -rea off on BOTH: HA sends enable_thinking=true + reasoning_effort=low so that a
-  # warm coder (Tiel is reasoning-mandatory and stops calling tools without it)
-  # thinks a little; these voice models must ignore that and stay non-thinking.
+  # Home Assistant voice model, on the P-cores or fully on the RTX (`device`).
+  # -rea off on both: HA asks for thinking, which these must ignore. Never on the
+  # iGPU, it is half as fast as the CPU. Benchmarks: ../models/AGENTS.md "Voice".
   voice = s: {
     inherit (s) name;
     cmd = toString (
@@ -523,10 +435,7 @@ let
     };
     capabilities = capabilities s;
   };
-  # Native audio-input model (presets.nix audioModel) on the RTX: placed like a
-  # coder (--fit spills MoE experts to RAM, claims the whole card), with the mmproj
-  # (audio encoder + projector, often a vision tower too) on CUDA0. --fit counts the
-  # mmproj in its budget. Audio arrives as `input_audio` parts on /v1/chat/completions.
+  # Audio-input model: placed like a coder, with the mmproj (audio encoder) on CUDA0.
   audio = s: {
     inherit (s) name;
     cmd = toString (
@@ -579,24 +488,14 @@ let
       // lib.optionalAttrs (s.mmprojUrl != null) { mmproj_url = s.mmprojUrl; };
   };
 
-  # The numbers OpenCode is told about a tiered model (its family preset) are
-  # copies of the fork's serve.sh, since the tablet builds the OpenCode config without
-  # the fork. Read them back from launch/<forkDir>/serve.sh here and fail the build
-  # when they differ. ctx is the exception: the `tiered` profile below appends its
-  # own -c, which wins over serve.sh's (last flag wins), so the model spec owns the
-  # context window and serve.sh's CTX only governs running the fork standalone.
-  # Only the numbers a serve.sh actually declares are compared: a launcher without
-  # the moe-opt effort machinery (no MOE_EFFORT_BUDGETS / -n / MOE_THINK_ANSWER,
-  # e.g. Mistral-5-Nano) declares none of them, and the family preset owns those
-  # numbers wholesale.
+  # The spec repeats numbers from the fork's serve.sh, because the tablet builds the
+  # OpenCode config without the fork. Fail the build when they differ. Only what a
+  # launcher declares is compared; ctx is always ours.
   checkServeSh =
     s:
     let
       rawLines = lib.splitString "\n" (builtins.readFile "${rama-src}/launch/${s.forkDir}/serve.sh");
-      # Join shell continuation lines: the server flags live on the exec line and
-      # its continuations, and a flat line-wise grep reads a `head -n 1` (the
-      # nvidia-smi VRAM probe) as a -n flag. Merging continuations back into the
-      # logical line lets `n` anchor on `exec` below.
+      # join continuation lines, so `-n` matches on the exec line, not in `head -n 1`
       lines = lib.reverseList (
         builtins.foldl' (
           acc: l:
@@ -640,10 +539,8 @@ let
     else
       throw "llm: ${s.name}: tiered model spec no longer matches the fork's serve.sh. Set ${builtins.toJSON actual} (now ${builtins.toJSON expected}).";
 
-  # A model on the fork's tiered MoE runtime: serve.sh as the fork ships it, only
-  # the port is ours (plus optional local overrides in the model spec). serve.sh
-  # keeps its cap-notice state under $HOME/.cache, so HOME points into
-  # llama-swap's writable cache dir (the service cannot write a world dir).
+  # A model on one of the fork's serve.sh launchers, which keep state in
+  # $HOME/.cache: point HOME at the service's writable dir.
   tiered =
     s:
     assert checkServeSh s;
@@ -658,13 +555,12 @@ let
           (lib.getExe (tieredServe s.id s))
           "--port \${PORT}"
         ]
-        ++ lib.optional (s.cacheRamMiB != null) "--cache-ram ${toString s.cacheRamMiB}" # --cache-idle-slots"
-        # the context window is ours, not serve.sh's: the fork's CTX is the
-        # standalone fallback, and this trailing -c (appended via "$@") wins.
-        # The model spec is the source of truth; the window is pay-as-you-go (KV
-        # lending), so a big one is free until the session actually fills it.
-        ++ [ "-c ${toString s.ctx}" ]
-        ++ [ logFlags ] # serve.sh appends "$@" after its own flags, so these win
+        ++ lib.optional (s.cacheRamMiB != null) "--cache-ram ${toString s.cacheRamMiB}"
+        # serve.sh puts our flags last, so these win over its own
+        ++ [
+          "-c ${toString s.ctx}"
+          logFlags
+        ]
         ++ s.args
       );
       env = [ "HOME=/var/cache/llama-swap" ];
@@ -675,12 +571,7 @@ let
       };
     };
 
-  # A model on Strata's tiered runtime (launcher in modules/llm/strata). Same card-claiming
-  # behavior as `tiered` (llama-swap/default.nix routing gives both a full
-  # vram capacity), so the capacity router swaps them like it swaps coders:
-  # loading one evicts the other. reasoning_effort is Strata-native
-  # (low|medium|high), no llama.cpp --fit — Strata sizes itself to RAM/VRAM
-  # through its own --mmap-experts / --resident-* knobs (spec engineArgs).
+  # A model on Strata (modules/llm/strata). Claims the whole card like `tiered`.
   strata = s: {
     inherit (s) name;
     cmd = toString (
@@ -701,36 +592,10 @@ let
     };
   };
 
-  # ---- KV slot-cache variant (llama-proxy-cache) ----------------------------
-  # kvEntry: the same model, served behind a llama-proxy-cache (lpcache)
-  # instance. The wrapper script is the llama-swap cmd: it starts the real
-  # server on an inner port, waits for its /health, then runs lpcache on the
-  # port llama-swap assigned, in front of it. lpcache hashes prompt prefixes,
-  # pins conversations to llama.cpp slots and save/restores the slot KV caches
-  # through POST /slots/{id}?action=save|restore, so long prompts sharing a
-  # prefix with one already run skip most of the prefill. KV files live in the
-  # one dir every variant shares (meldesktop.llm.slotStore); lpcache's model-
-  # prefixed file names keep models apart inside it.
-  #
-  # rama compatibility (checked against the fork, not assumed): the fork keeps
-  # the upstream wire API lpcache drives — `--slot-save-path` (arg.cpp:3701) and
-  # the slots endpoint reading id_slot/action from the query and {"filename":
-  # ...} from the JSON body (server-context.cpp handle_slots_save/restore). The
-  # fork appends its own checkpoints after the llama state in the save file,
-  # but the files are opaque blobs to lpcache (it only moves/deletes them), so
-  # that change is harmless. lpcache's slot pin duplicates slot_id/id_slot into
-  # the body root, `options` and the query string; llama.cpp ignores unknown
-  # fields there.
-  #
-  # Not wrapped: strata — its Python server is OpenAI-shaped only, no slot
-  # save/restore API, so there is no KV for lpcache to manage.
-  #
-  # The toggle: llama-swap v286 profiles. default.nix pins every model and
-  # selector ID to its `-kv` variant; switching the "kvcache" profile on (web
-  # UI, or PUT /api/profiles/active) rewrites requests at the edge, clients
-  # keep asking for the same IDs. The variants are `unlisted`, so /v1/models —
-  # and OpenCode, which builds its list from it — never sees the duplicates.
-  kvInnerOffset = 30000; # llama-swap assigns model ports from startPort (default 5800); inner = port + 30000, never colliding with llama-swap's own range
+  # ---- KV twin ---------------------------------------------------------------
+  # The same model behind lpcache, which saves and restores slot KV caches so a
+  # known prompt prefix skips its prefill. ../AGENTS.md "KV twins" has the details.
+  kvInnerOffset = 30000; # inner port = the port llama-swap assigned + this
   kvSlots =
     s:
     if s.kind == "coder" then
@@ -779,19 +644,12 @@ let
     '';
   kvEntry =
     id: s: base:
-    # The kind builders bake the llama-swap port macro (`--port ${PORT}`, a
-    # literal ${PORT} in the cmd string) into the cmd. For the variant that
-    # token becomes the wrapper's inner-port variable instead; lpcache takes
-    # the macro itself, as $1.
-    # `--slot-save-path` is what enables llama.cpp's slot save/restore
-    # endpoints at all; `-a` pins the advertised model id to the llama-swap
-    # id so lpcache's model-prefixed KV file names are unique per model in
-    # the shared store.
+    # The server gets the wrapper's inner port, lpcache the llama-swap port macro
+    # as $1. `-a` keeps the KV file names unique per model.
     let
       innerCmd = builtins.replaceStrings [ "--port \${PORT}" ] [ "--port \${KVC_INNER}" ] base.cmd;
     in
-    # everything the kind builder produced (capabilities, env, ttl,
-    # capacities, ...) rides along untouched; these four attrs change.
+    # keep everything else the kind builder set
     builtins.removeAttrs base [
       "cmd"
       "name"
