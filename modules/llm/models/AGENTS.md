@@ -62,9 +62,14 @@ python3 $R sidecar mtp-$N-Q8_0.gguf mtp-$N-Q8_0.pool.gguf
   (2026-12-30, decode t/s, noise ~4 %): 95. 16 threads on 0-15 gave 76, because nothing is
   left for the disk and upload threads; with two draft tokens and 8 GiB locked, 64. E-cores
   and more locked RAM gained nothing: the CPU experts are already close to the RAM's speed.
-- **`MOE_DYN_PRED=2`**: with 1, 11 uploads per call found no free slot.
-  `MOE_DYN_PRED_PICK_US=130` is the measured time per CPU expert; at the default of 68
-  the upload window closed before the predictions arrived.
+- **`MOE_DYN_PRED=2`** (`envNoDma`, so not in headless): with 1, 11 uploads per call found
+  no free slot. `MOE_DYN_PRED_PICK_US=130` is the measured time per CPU expert; at the
+  default of 68 the upload window closed before the predictions arrived.
+- **Headless** locks 16 GiB, uploads by DMA and leaves `MOE_DYN_PRED` off (2027-01-01, Q4,
+  boost off, 3 rounds): ~5 % less time per token and 18-36 % less for prompts than with
+  the other modes' settings. GSQ and DFlash, two starts each: 13k prompts 12 % and 28 %
+  faster, ~500-token prompts 2-3 times as fast, decode level or slightly faster. Not
+  measured: which of the three does it, and `MOE_DYN_PRED` together with DMA.
 - Prompts past ~160k tokens failed with "Compute error" before fork commit 13e1ac29f.
 
 ### Flash-Next
@@ -88,8 +93,6 @@ mrfakename/Qwen3.8-Flash-Next-abliterated-GGUF.
   ~11 GB/s here whatever the copy routine, DMA does 50. It registers the locked RAM with
   the driver at start, which once hung upstream's machine for 8 minutes; over 130 clean
   starts here. On in headless only, through `meldesktop.llm.expertDma` (specs with `modePin`).
-  Nano, in headless with 16 GiB locked, DMA and no `MOE_DYN_PRED` (2027-01-01, 3 rounds):
-  ~5 % less time per token than with the settings here, 18-36 % less for prompts. Not set.
 - No clear gain on top of `MOE_DYN_DMA=1` (2026-12-31 and 2027-01-01, 4 rounds each):
   `MOE_DYN_STAGE=1`, `MOE_DYN_DMA_GATE=0`, `MOE_DYN_NAP_US=auto`, `MOE_DYN_SAMECALL`
   (at best ~2 %, with `MOE_DYN_SAMECALL_US=40`), 20 GiB locked.

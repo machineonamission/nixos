@@ -125,6 +125,7 @@ let
   #   maxPct       the same for effort "max", % of the context
   #   answer       answer room kept free below ctx (see inputLimit)
   #   env          exported before serve.sh reads its knobs and again before exec
+  #   envNoDma     the same, only where the model runs without DMA uploads (see modePin)
   #   args         extra llama-server flags, the last one wins
   #   cpus         taskset list, null = not pinned
   #   modePin      lock the mode's meldesktop.llm.expertPinMiB and follow its expertDma,
@@ -147,6 +148,7 @@ let
       efforts,
       tags ? [ ],
       env ? { },
+      envNoDma ? { },
       args ? [ ],
       cpus ? null,
       modePin ? false,
@@ -182,6 +184,7 @@ let
         cacheRamMiB
         args
         env
+        envNoDma
         ;
     };
 

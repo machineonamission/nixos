@@ -47,9 +47,16 @@ let
           "max"
         ];
         cpus = "0-15";
+        modePin = true;
         image = true;
         tags = [ "mistral" ];
         args = [ "--image-min-tokens 2048" ];
+        # Upload predicted experts early: free slots per layer, and us per CPU expert.
+        # Off with DMA uploads, the combination is untested.
+        envNoDma = {
+          MOE_DYN_PRED = 2;
+          MOE_DYN_PRED_PICK_US = 130;
+        };
       }
       // args
       // {
@@ -58,9 +65,6 @@ let
     );
 
   commonEnv = {
-    # upload predicted experts early: free slots per layer, and us per CPU expert
-    MOE_DYN_PRED = 2;
-    MOE_DYN_PRED_PICK_US = 130;
     # `max` thinking in chunks on the OpenAI endpoint; keep thinking on for compaction
     MOE_THINK_CHAIN_OPENAI = 1;
     MOE_COMPACT_THINKING = 1;
@@ -75,7 +79,9 @@ let
     files = link (ramaSet base ++ sidecars);
   };
 
-  q4_exact = q4 // { env = exactRouting; };
+  q4_exact = q4 // {
+    env = exactRouting;
+  };
 
   # Smaller, lossy experts: 33 GiB instead of 45, so more of them stay in RAM.
   gsq = {

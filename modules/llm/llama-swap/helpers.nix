@@ -156,7 +156,7 @@ let
       extraMargin = lib.max 0 (fitTarget - 128); # 128 MiB is the launchers' own
       env =
         lib.optionalAttrs s.modePin { MOE_POOL_PIN_MB = expertPinMiB; }
-        // lib.optionalAttrs (s.modePin && expertDma) { MOE_DYN_DMA = 1; }
+        // (if s.modePin && expertDma then { MOE_DYN_DMA = 1; } else s.envNoDma)
         // s.env;
     in
     pkgs-llama.runCommand "rama-serve-${id}" { meta.mainProgram = "rama-serve-${id}"; } ''
