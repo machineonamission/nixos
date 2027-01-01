@@ -86,9 +86,16 @@ mrfakename/Qwen3.8-Flash-Next-abliterated-GGUF.
   with it): 92 and 111 in the first answer after a 13k prompt, 102 and 110 after a later
   long prompt, no clear difference in short follow-ups. The CPU writes into VRAM at only
   ~11 GB/s here whatever the copy routine, DMA does 50. It registers the locked RAM with
-  the driver at start, which once hung upstream's machine for 8 minutes; 13 clean starts
-  here. On in headless only, through `meldesktop.llm.expertDma` (specs with `modePin`).
-  Nano gains ~2 %, within the noise.
+  the driver at start, which once hung upstream's machine for 8 minutes; over 130 clean
+  starts here. On in headless only, through `meldesktop.llm.expertDma` (specs with `modePin`).
+  Nano, in headless with 16 GiB locked, DMA and no `MOE_DYN_PRED` (2027-01-01, 3 rounds):
+  ~5 % less time per token than with the settings here, 18-36 % less for prompts. Not set.
+- No clear gain on top of `MOE_DYN_DMA=1` (2026-12-31 and 2027-01-01, 4 rounds each):
+  `MOE_DYN_STAGE=1`, `MOE_DYN_DMA_GATE=0`, `MOE_DYN_NAP_US=auto`, `MOE_DYN_SAMECALL`
+  (at best ~2 %, with `MOE_DYN_SAMECALL_US=40`), 20 GiB locked.
+- RAM for experts matters more than these switches: ~2.8 % less time per token per GiB. When
+  RAM runs short, the pool lowers its limit and hardly raises it again, so a server that
+  got slow after other heavy work may need a restart.
 - Boost 2.0 (2026-11-27, before several fork updates): 96-100 t/s against ~90, for 16 %
   more KL divergence on code. Not worth it.
 - The launcher sets no tool-call grammar, so calls are free-form XML, with booleans often
