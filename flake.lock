@@ -253,6 +253,7 @@
         "rama": "rama",
         "sp11-fw": "sp11-fw",
         "sp11-linux": "sp11-linux",
+        "sp11-omarchy": "sp11-omarchy",
         "strata": "strata",
         "sunbird-flake": "sunbird-flake",
         "surface-pro-11": "surface-pro-11"
@@ -287,6 +288,22 @@
       "original": {
         "owner": "turbineBMW",
         "repo": "surface-pro-11-linux",
+        "type": "github"
+      }
+    },
+    "sp11-omarchy": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797968669,
+        "narHash": "sha256-KiNsvO4s4PnPf5LyzTj1c8EDM90bfWP3Dd7tdxj9GDU=",
+        "owner": "turbineBMW",
+        "repo": "surface-pro-11-omarchy",
+        "rev": "af4cfa007d71aa7bd14b9e5878e38c970c8692bd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "turbineBMW",
+        "repo": "surface-pro-11-omarchy",
         "type": "github"
       }
     },
@@ -332,14 +349,17 @@
         ],
         "sp11-linux": [
           "sp11-linux"
+        ],
+        "sp11-omarchy": [
+          "sp11-omarchy"
         ]
       },
       "locked": {
-        "lastModified": 1798774880,
-        "narHash": "sha256-cXWq97lA78fWq8fPzeNJlz2l8wM99tK16AnXhiSkBok=",
+        "lastModified": 1798794587,
+        "narHash": "sha256-+1UBy6BOF7ydGJZNR7CTPU1XiRMOX0LIucY1wmNaCoU=",
         "owner": "machineonamission",
         "repo": "nixos-surface-pro-11",
-        "rev": "ee26c055bc9a7463ec8380b6da25349139e8e8d1",
+        "rev": "7592a5ca75bb6601a0aedede4de7177bb849334e",
         "type": "github"
       },
       "original": {

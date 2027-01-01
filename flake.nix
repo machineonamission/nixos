@@ -73,11 +73,17 @@
       url = "github:Niko1221/Strata/v0.2.29";
       flake = false;
     };
-    # Surface Pro 11 (X1E80100) kernel port + platform bits for MelTab1:
-    # kernel/port-7.3/{config,sp11-port-7.3.patch}, rootfs services + udev,
-    # audio UCM/filter-chain sources, firmware manifests. Source-only, MIT;
-    # bump with `nix flake update sp11-linux` (full kernel rebuild).
-    # Consumed by the surface-pro-11 input below; see docs/meltab1-migration.md.
+    # MelTab1's kernel (Surface Pro 11, X1E80100): turbineBMW's Omarchy kernel
+    # recipe, plus his device trees, audio setup and sleep hooks. Update with
+    # `nix flake update sp11-omarchy`; a new kernel takes about 45 minutes to
+    # build on the tablet. Consumed by the surface-pro-11 input below; see
+    # docs/meltab1-migration.md.
+    sp11-omarchy = {
+      url = "github:turbineBMW/surface-pro-11-omarchy";
+      flake = false;
+    };
+    # His older repo, still used for the libcamera, light sensor and power
+    # profile patches and a few scripts. No kernel rebuild.
     sp11-linux = {
       url = "github:turbineBMW/surface-pro-11-linux";
       flake = false;
@@ -89,15 +95,16 @@
       flake = false;
     };
     # SP11 NixOS modules (kernel, boot, audio, cameras, face unlock), extracted
-    # from this repo for reuse (2026-12-30). We keep our own sp11-linux/sp11-fw inputs and make
-    # the module follow them: one lock, one kernel store path, and the private
-    # firmware never leaves this repo. Local dev: add
+    # from this repo for reuse (2026-12-30). We keep our own sp11-omarchy/sp11-linux/sp11-fw
+    # inputs and make the module follow the first two: one lock, one kernel store path, and
+    # the private firmware never leaves this repo. Local dev: add
     #   --override-input surface-pro-11 path:/home/melody/Projects/nixos-surface-pro-11
     # to the build (never commit a path: input).
     surface-pro-11 = {
       url = "github:machineonamission/nixos-surface-pro-11";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
       inputs.sp11-linux.follows = "sp11-linux";
+      inputs.sp11-omarchy.follows = "sp11-omarchy";
     };
     # llama-proxy-cache ("lpcache"): KV-slot-cache-aware proxy in front of one
     # llama.cpp/rama server. Not a service of its own: llama-swap's `-kv` model
@@ -213,8 +220,8 @@
         ];
       };
 
-      # MelTab1: Surface Pro 11 OLED (Snapdragon X1E80100, aarch64). Boots a
-      # turbineBMW sp11 kernel (the surface-pro-11 input); HM is
+      # MelTab1: Surface Pro 11 OLED (Snapdragon X1E80100, aarch64). Boots
+      # turbineBMW's Omarchy kernel (the sp11-omarchy input); HM is
       # wired up here (Phase 4 — the old standalone tablet-home flake is
       # retired; see hosts/desktop/meltab1/home.nix).
       nixosConfigurations.MelTab1 = mkSystem {
