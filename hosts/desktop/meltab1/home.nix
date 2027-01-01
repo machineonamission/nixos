@@ -18,8 +18,20 @@
 
   # Keep this small — it's a tablet, not the desktop. Apps shared with
   # MelDesktop3 (sunbird, zed, spotify): home/desktop.nix; Plasma and firefox
-  # come from the system config.
+  # come from the system config. The usual KDE apps are listed explicitly
+  # because Plasma's NixOS module doesn't pull in the full application suite.
   home.packages = with pkgs; [
+    # KDE Plasma apps: files, editing/viewing, and media.
+    kdePackages.dolphin
+    kdePackages.konsole
+    kdePackages.kate
+    kdePackages.okular
+    kdePackages.gwenview
+    kdePackages.elisa
+    haruna
+    kdePackages.ark
+    kdePackages.dragon
+
     bat
     btop
     eza
