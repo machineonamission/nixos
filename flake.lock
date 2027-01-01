@@ -28,11 +28,11 @@
       },
       "locked": {
         "dir": "nix",
-        "lastModified": 1798707453,
-        "narHash": "sha256-m8Kh7n2uvqQ9gcIN5tkAIclNbgvcPjMkqthhU4A/lHw=",
+        "lastModified": 1798731946,
+        "narHash": "sha256-Ml/0KzobpwfFgJp6UHHAXm/kf7lq9xz4dHvHeBKFOG8=",
         "owner": "loteran",
         "repo": "Arctis-Sound-Manager",
-        "rev": "739866bff8d3f8077371ae3df40b06ba52cbd160",
+        "rev": "c18163900f6fb13dd2e332c8a2b71ab7cb219c4e",
         "type": "github"
       },
       "original": {
@@ -85,11 +85,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798625128,
-        "narHash": "sha256-UJsOFe6Ii5MK8bjpIAvvWugGlc5MQIulBgBoJhVvVmI=",
+        "lastModified": 1798734104,
+        "narHash": "sha256-EBfOTNraBMMW7TN1BMB571D4r5aC3E7eRLOfl+CaSck=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "92be9b8251824b857fdc27ace1b413b00a3a53d3",
+        "rev": "74d075d0d6b249101f52b7c9c2ad9f3967442931",
         "type": "github"
       },
       "original": {
@@ -222,11 +222,11 @@
     "rama": {
       "flake": false,
       "locked": {
-        "lastModified": 1798721184,
-        "narHash": "sha256-DHcKIybV68xG7zRgOnYEHR9Pd6ok+yZsirk2DArWF48=",
+        "lastModified": 1798738510,
+        "narHash": "sha256-xGUPQHbsze/EChEH5GVpxqwFSHvKcGHxYo+A8cM77sc=",
         "owner": "ruriww",
         "repo": "llama.cpp",
-        "rev": "da6f8d83866101d12d7b895190c4a5a178282bb2",
+        "rev": "57cda2e1af99446820ffea5bdbec35922106f4b7",
         "type": "github"
       },
       "original": {
