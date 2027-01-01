@@ -91,10 +91,10 @@ Still open: HDR, charge limit, Flex Keyboard pairing, hardware camera ISP.
 
 - [x] **Phase 0** — research + this plan + branch scaffold (kernel/firmware/boot module, host config, flake plumbing).
 - [x] **Phase 1 — boots + desktop + core HW**: Gen-4 live (see status snapshot). Plasma 6/SDDM Wayland, WiFi/BT, touch/pen (`iptsd`), suspend, fonts, headless SSH — all working.
-- [x] **Phase 1.5 — audio**: done + verified (UCM overlay pkg via `ALSA_CONFIG_UCM2`, wireplumber no-suspend, filter-chain; default sink `surface_pro_11_speakers`). Ears-on loudness check pending.
+- [x] **Phase 1.5 — audio**: done + verified (UCM overlay pkg via `ALSA_CONFIG_UCM2`, wireplumber no-suspend, filter-chain; default sink `surface_pro_11_speakers`). Patched amplifier drivers + higher gains since 2026-12-31 (SP11 flake README, "Speakers").
 - [ ] **Phase 2 — sensors/ISP/face**: face unlock **done** (facelock packaged in the flake repo). Cameras **done** via the software ISP (SP11 flake `modules/camera.nix`); the hardware ISP needs `camss-icp` kernel patches, `CAMERA_ICP.mbn` and Windows tuning data. Light sensor and power profiles **done**. Charge limit and Flex Keyboard — pending.
-- [ ] **Phase 3 — apps**: FEX-Emu (package? not in nixpkgs — port `pkgbuilds/fex-emu-wine` + upstream CMake build), native arm64 Steam (Steam Frame client + Proton ARM64; `arch/pkgbuilds/steam-arm64` PKGBUILD to port), Affinity under wine-proton (compat/wine-apps is x86 — needs rework for binfmt+FEX).
-- [ ] **Phase 4 — polish**: banding fix (`sp11-fix-banding`, remodeset 120→60→120 at autostart), ksystemstats Adreno patch, Plasma Keyboard layout + ydotool, HM convergence, agenix, fwupd for firmware updates.
+- [ ] **Phase 3 — apps**: FEX (`pkgs.fex`), native arm64 Steam with Proton ARM64, Affinity under Proton's Wine (compat/wine-apps is x86 — needs rework for binfmt+FEX). What worked on Arch: `meltab1-apps.md`.
+- [ ] **Phase 4 — polish**: colour banding after boot (if it still happens), ksystemstats Adreno patch, Plasma Keyboard layout + ydotool (all three in the SP11 flake: `docs/hardware-notes.md`, `contrib/`), agenix, fwupd for firmware updates.
 
 ## Phase 1 install runbook
 
@@ -179,5 +179,7 @@ efivar is stale — `efibootmgr -b 0004 -B` while in the live system.)
 - `github:graham33/nixos-dgx-spark` — aarch64 vendor-kernel + nixos-anywhere NixOS patterns.
 - `github:andre4ik3/nixos-surface-pro-11` — dated (6.17-rc3) but the firmware-derivation
   shape and the GRUB/DTB dead-end documentation.
-- `~/Projects/tablet-home` (also on the tablet) — Arch-side ground truth: AGENTS.md,
-  PKGBUILDs (steam-arm64, fex-emu-wine, wine-aarch64, sp11-*), custom keyboard, banding fix.
+- `github:machineonamission/tablet-home` (private) — the retired Arch setup. Everything
+  still useful moved to `meltab1-apps.md` and the SP11 flake's `docs/hardware-notes.md` +
+  `contrib/` (2026-12-31). Left there: Arch PKGBUILDs (steam-arm64, fex-emu-wine,
+  wine-aarch64) and the ARM64 Affinity debugging log (`arch/AGENTS.md` section 6).

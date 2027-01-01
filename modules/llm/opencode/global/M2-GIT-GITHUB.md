@@ -114,5 +114,5 @@ the gated step.
   bot email remains the M² author address — only the token-minting machinery
   is gone. Its private key was kept under `secrets/` in git history
   (agenix-managed) in case a future path needs it.
-- Tablet (`~/Projects/tablet-home`) never had the app path; its git/gh setup
-  is whatever that flake ships — revisit if it needs the same treatment.
+- MelTab1 runs this flake too now, but its OpenCode shells still print `Melody`
+  (seen 2026-12-31): set the identity per command there, as described above.
