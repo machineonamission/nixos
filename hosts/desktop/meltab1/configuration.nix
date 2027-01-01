@@ -36,9 +36,6 @@
   nixpkgs.overlays = [ inputs.surface-pro-11.overlays.default ];
 
   hardware.surfacePro11.enable = true;
-  # The custom chain attenuates the speakers and can crackle; use the raw sink
-  # directly. The audio module keeps its route at unity gain.
-  hardware.surfacePro11.audio.loudFilterChain = false;
   hardware.surfacePro11.faceUnlock.enable = true; # facelock + IR camera (see nixos-surface-pro-11/modules/face.nix)
 
   # The non-redistributable Denali blobs live in the PRIVATE sp11-fw input
