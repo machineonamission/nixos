@@ -263,9 +263,9 @@ OPENCODE_VERSION; Rune desktop compares version strings exactly), (3) the M² gi
 shims. The old hash-pin loop, the cli/dist staging and the audio patches are gone (upstream
 fixed #59882 / bundles the CLI itself / supports audio natively). Bump: change
 the tag in flake.nix, `nix flake update opencode`, build.
-The tablet still uses nixpkgs' opencode (default of m2.opencode.package), so the two machines
-can run different versions: settings.nix gets `version` and branches keys whose schema
-changed (e.g. experimental.background_compaction, gone in 2.4 where it's on by default). Read-only store
+MelTab1 uses the same flake input for aarch64, so in-flake hosts track the same tag.
+settings.nix still gets `version` and branches keys whose schema changed for external/nixpkgs
+consumers (e.g. experimental.background_compaction, gone in 2.4 where it's on by default). Read-only store
 symlinks; opencode.json is validated against opencode's own v2 schema at build
 time. Do NOT leave an opencode.jsonc there: OpenCode loads it ON TOP of
 opencode.json (`opencode debug config --standalone` lists both documents), so

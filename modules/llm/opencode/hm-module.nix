@@ -43,8 +43,9 @@ in
       default = pkgs.opencode;
       defaultText = lib.literalExpression "pkgs.opencode";
       description = ''
-        The opencode CLI. The desktop sets this to upstream's flake build
-        (./default.nix); the tablet keeps nixpkgs' unless it overrides it.
+        The opencode CLI. Hosts in this flake use their architecture's
+        upstream-flake build wrapped by ./package.nix; the default is nixpkgs
+        for external consumers of this module.
       '';
     };
   };

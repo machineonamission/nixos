@@ -15,10 +15,11 @@ They are read-only store symlinks: edit these Nix files and rebuild, never the o
   runtime by the npm `@machine-squared/llama-claw` plugin, no model list in
   git. `permissions.nix`: agents and rules.
 - `dcp.nix`: the DCP plugin. DCP manages context; native compaction is the last resort.
+- `identity.nix`: the shared M² git-identity wrapper used by `package.nix`.
 - `package.nix`: the opencode CLI + desktop app builds from the `opencode`
-  flake input (plain function, not a module). Shared by `default.nix` (desktop)
-  and `hosts/desktop/mellaptop5/` (laptop, CLI only): same version + same M² identity
-  wrapper. The tablet uses nixpkgs' builds, so its version can lag behind.
+  flake input (plain function, not a module). Shared by `default.nix` (desktop),
+  `hosts/desktop/mellaptop5/` (laptop, CLI only), and MelTab1 (aarch64 CLI +
+  desktop). `flake.nix` selects the package set for each host's architecture.
 - `default.nix`: desktop wiring.
 - `serve.nix`: `opencode serve --service` user unit.
 
