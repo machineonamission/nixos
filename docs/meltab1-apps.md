@@ -27,7 +27,8 @@ Steam replaces it during self-updates. The first launch initializes
   and lists the host libraries. Easy to miss: `gtk2`, `libibus`, `lsof`.
   The NixOS module provides the GTK/GLib stack too; its ARM64 `steamui.so`
   still links GTK2, so the tablet has a narrowly scoped warning for nixpkgs'
-  legacy `gtk2` broken mark.
+  legacy `gtk2` broken mark. The module also supplies `/bin/bash` for Steam's
+  helper scripts, `lspci`, and SDL2 compatibility for its driver queries.
 - In Settings > Compatibility pick **Proton Experimental (ARM64)**. The client
   may default to the x86 Proton, which is far slower because Wine is emulated
   too. It also needs `SteamLinuxRuntime_4-arm64`. Proton ARM64 is an

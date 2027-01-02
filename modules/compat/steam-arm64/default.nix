@@ -55,6 +55,12 @@ in
   environment.systemPackages = [
     steam
     pkgs.lsof
+    pkgs.pciutils
+  ];
+  # Steam downloads helper scripts with #!/bin/bash; NixOS only guarantees
+  # /bin/sh. Keep this as a system symlink so future Steam updates work too.
+  systemd.tmpfiles.rules = [
+    "L+ /bin/bash - - - - /run/current-system/sw/bin/bash"
   ];
   programs.nix-ld = {
     enable = true;
@@ -77,6 +83,7 @@ in
       xz
       systemd
       libglvnd
+      SDL2
       mesa
       libgbm
       vulkan-loader
@@ -106,6 +113,9 @@ in
       at-spi2-core
       cups
       expat
+      fontconfig
+      freetype
+      openal
       libxkbcommon
       pango
       cairo
