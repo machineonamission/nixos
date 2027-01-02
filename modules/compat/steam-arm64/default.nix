@@ -83,6 +83,7 @@ in
       xz
       systemd
       libglvnd
+      networkmanager
       SDL2
       mesa
       libgbm
