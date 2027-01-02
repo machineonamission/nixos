@@ -85,11 +85,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798844895,
-        "narHash": "sha256-AX4vn5rMy4MipHmAkZz9Y3eNPwiY9rtiqIqWpJbHh/w=",
+        "lastModified": 1798866172,
+        "narHash": "sha256-YA3nXMeAvFSJS+EE3YsEqKlcpqaScnBhdDHcjNKgaKI=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "86e4c5e574927bbf1f3355718c720b2e6d722a6a",
+        "rev": "ac63180fc2341417bb311f18ef021fe1ec2dcb9c",
         "type": "github"
       },
       "original": {
@@ -222,11 +222,11 @@
     "rama": {
       "flake": false,
       "locked": {
-        "lastModified": 1798862233,
-        "narHash": "sha256-/hdqX9sKXZvj3lN1nnu1n381TqBKlIXFwRxn0HDUoAw=",
+        "lastModified": 1798877609,
+        "narHash": "sha256-EsPXnOvcvTjEN2acbRs5JiwSLdcmawyfh8zJematlK8=",
         "owner": "ruriww",
         "repo": "llama.cpp",
-        "rev": "d252a1612e5bafb1ac743a6b499e578dfeb94a91",
+        "rev": "776bbf887214d65555266503f7cf31722b3b2507",
         "type": "github"
       },
       "original": {
