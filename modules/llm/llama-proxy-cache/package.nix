@@ -7,7 +7,7 @@
 { pkgs, src }:
 pkgs.rustPlatform.buildRustPackage {
   pname = "llama-proxy-cache";
-  version = "0.14.0+stale-kv-fix-2";
+  version = "0.14.0+stale-kv-fix-3";
   inherit src;
 
   cargoHash = "sha256-J886nYP1V9dyK52fN4ZePqw3jpBV0TC1CNOfDMvqmaI=";

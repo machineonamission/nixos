@@ -122,7 +122,7 @@
     # and never writes meta for a rejected save. Rebase onto a newer upstream tag
     # (or upstream's own fix, if it lands) and drop this comment then.
     llama-proxy-cache = {
-      url = "github:Machine-Squared/llama-proxy-cache/e15d130bf7dc3624c0183797b6d17a14cd4ed4a4";
+      url = "github:Machine-Squared/llama-proxy-cache/3871b284e5ee15c6db6f675080bddb9874894e4d";
       flake = false;
     };
 
