@@ -42,6 +42,8 @@ llama-gguf-split --merge $N-UD-Q4_K_XL-00001-of-00002.gguf $N-UD-Q4_K_XL.gguf
 python3 $R write  $N-UD-Q4_K_XL.gguf $N.rama     # needs numpy and pyyaml
 python3 $R verify $N-UD-Q4_K_XL.gguf $N.rama     # then the merged GGUF can go
 python3 $R sidecar mtp-$N-Q8_0.gguf mtp-$N-Q8_0.pool.gguf
+# the Q4 set by columns, which is what the Q4 entries use (rama.py from 2027 or later)
+mkdir cols; for f in $N.rama mtp-$N-Q8_0.pool.gguf; do python3 $R cols $f cols/$f; done
 ```
 
 - **Usage header.** `rama.py write` doesn't know which experts are used most. The
@@ -70,6 +72,17 @@ python3 $R sidecar mtp-$N-Q8_0.gguf mtp-$N-Q8_0.pool.gguf
   the other modes' settings. GSQ and DFlash, two starts each: 13k prompts 12 % and 28 %
   faster, ~500-token prompts 2-3 times as fast, decode level or slightly faster. Not
   measured: which of the three does it, and `MOE_DYN_PRED` together with DMA.
+- **Q4 files and prompt settings** (2027-01-01, headless, boost off, 99 server starts on
+  rama 7852aeb3c and d252a1612, full report `~/tune-1231/col2/REPLY.md`):
+  - `cols/` (`MXFP4_COL`) takes 6-8 % less time per token than the original order. The
+    newer `MXFP4_COL2` gains nothing on this CPU.
+  - `GGML_CUDA_MMQ_PREC=q8`: ~10 % less time for prompts from 13k tokens on. The native FP4
+    path turns off `MOE_MMQ_BUCKETS`. `cols/` without it makes long prompts 3-5 % slower.
+  - `UB=1792`: 26 % less time for a 1500-token prompt. It is upstream's default, but the
+    launcher looks for `libllama.so` beside the binary, and Nix puts it in `../lib`.
+  - `MOE_DL_STORE_MIN`: 512 (upstream's default) takes 10 % longer than 128 for a 300-token
+    prompt with DMA uploads. Not measured without DMA.
+  - Not measured with GSQ, which therefore keeps the launcher's values.
 - Prompts past ~160k tokens failed with "Compute error" before fork commit 13e1ac29f.
 
 ### Flash-Next

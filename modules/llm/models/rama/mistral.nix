@@ -7,14 +7,15 @@ let
   base = "NemoChonk-Nano-95B-A7B-Preview";
 
   # serve.sh looks for these names under models/Mistral-5-Nano/
-  link =
-    names:
+  linkFrom =
+    src: names:
     builtins.listToAttrs (
       map (n: {
         name = "Mistral-5-Nano/${n}";
-        value = "${dir}/${n}";
+        value = "${src}/${n}";
       }) names
     );
+  link = linkFrom dir;
   # a .rama header and the data files it names; the loader needs them side by side
   ramaSet = stem: [
     "${stem}.rama"
@@ -73,14 +74,26 @@ let
   # The model's own expert routing, instead of preferring experts already on the GPU.
   exactRouting.BOOST = 1;
 
+  # Measured with the Q4 files only.
+  q4Env = {
+    # not the card's native FP4, which makes long prompts slower
+    GGML_CUDA_MMQ_PREC = "q8";
+    # upstream's default; its launcher doesn't see that a Nix build supports it
+    UB = 1792;
+    # upstream's 512 is slower here with DMA uploads
+    MOE_DL_STORE_MIN = 128;
+  };
+
   q4 = {
     name = "RAMA NemoChonk (unsloth Q4)";
     quant = "UD-Q4_K_XL (unsloth, MXFP4 experts)";
-    files = link (ramaSet base ++ sidecars);
+    # cols/ has the experts stored by columns, for the model and for the MTP head
+    files = link sidecars // linkFrom "${dir}/cols" (ramaSet base ++ [ "mtp-${base}-Q8_0.pool.gguf" ]);
+    env = q4Env;
   };
 
   q4_exact = q4 // {
-    env = exactRouting;
+    env = q4Env // exactRouting;
   };
 
   # Smaller, lossy experts: 33 GiB instead of 45, so more of them stay in RAM.
@@ -97,7 +110,7 @@ let
 in
 {
   vram = {
-    "Mistral-5-Nano-Tiered" = mistral (q4 // { env = exactRouting; });
+    "Mistral-5-Nano-Tiered" = mistral q4_exact;
 
     # the launcher's own boost (1.5): faster, but it changes the routing
     "Mistral-5-Nano-Tiered-Base" = mistral (q4 // { name = "RAMA NemoChonk (base args)"; });
@@ -131,7 +144,7 @@ in
           "mistral"
           "dflash"
         ];
-        env = exactRouting // {
+        env = q4_exact.env // {
           DFLASH_FILE = "${dir}/nemochonk-dblaze2-v2-step4000-q8_0.gguf";
           DFLASH_N = 2;
           # VRAM kept free for the draft, which really takes ~1.7 GiB: 1024 ran out of
