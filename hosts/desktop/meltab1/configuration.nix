@@ -20,6 +20,8 @@
     ../../../modules/system/fonts.nix # atkinson-hyperlegible + noto, fontconfig tuning
     ../../../modules/hardware/bluetooth.nix # on, not powered at boot
     ../../../modules/hardware/storage.nix # fuse userAllowOther, partition-manager, udisks polkit (ntfs3=m in the sp11 kernel)
+    ../../../modules/compat/steam-arm64 # native ARM64 Steam + Proton ARM64 Wine for Windows apps
+    ../../../modules/programs/affinity-arm64.nix # x64 Affinity under Proton ARM64 Wine (tablet recipe)
     ../../../modules/programs/cli-tools.nix # jq/rg/fd/nixfmt/age/... (rar auto-skipped: x86_64-only)
     ../../../modules/desktop/common.nix # shared with MelDesktop3: firefox + home/desktop.nix (sunbird, zed, spotify)
     ../../../modules/desktop/flatpak.nix # flatpak + xdg portals + kde portal (meldesktop.desktop `or true` here)

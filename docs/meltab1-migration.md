@@ -96,7 +96,7 @@ everything comes from" in the SP11 flake's README, and `kernel/default.nix` ther
 - [x] **Phase 1 — boots + desktop + core HW**: Gen-4 live (see status snapshot). Plasma 6/SDDM Wayland, WiFi/BT, touch/pen (`iptsd`), suspend, fonts, headless SSH — all working.
 - [x] **Phase 1.5 — audio**: done; default sink `surface_pro_11_speakers`. Since 2027-01-01 turbineBMW's full setup: +15 dB amplifier gain, the DSP's speaker protection and his tuning (SP11 flake README, "Speakers").
 - [ ] **Phase 2 — sensors/ISP/face**: face unlock **done** (facelock packaged in the flake repo). Cameras **done** via the software ISP (SP11 flake `modules/camera.nix`); the hardware ISP needs `CAMERA_ICP.mbn` and Windows tuning data (the kernel has its driver now). Light sensor and power profiles **done**. Flex Keyboard pairing — pending (kernel side is there, scripts in turbineBMW's support package).
-- [ ] **Phase 3 — apps**: FEX (`pkgs.fex`), native arm64 Steam with Proton ARM64, Affinity under Proton's Wine (compat/wine-apps is x86 — needs rework for binfmt+FEX). What worked on Arch: `meltab1-apps.md`.
+- [ ] **Phase 3 — apps**: FEX (`pkgs.fex`) is still pending. Native arm64 Steam and the Proton-adapted Affinity declaration are in `modules/compat/steam-arm64` + `modules/programs/affinity-arm64.nix`; Proton ARM64 installation and runtime verification require a logged-in Steam client. Runtime recipe: `meltab1-apps.md`.
 - [ ] **Phase 4 — polish**: colour banding after boot (if it still happens), ksystemstats Adreno patch, Plasma Keyboard layout + ydotool (all three in the SP11 flake: `docs/hardware-notes.md`, `contrib/`), agenix, fwupd for firmware updates.
 
 ## Phase 1 install runbook

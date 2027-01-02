@@ -1,7 +1,9 @@
 # MelTab1: x86 and Windows apps
 
 What worked on the tablet under Arch (2026-10 to 2026-12), as a starting point
-for Phase 3 in `meltab1-migration.md`. None of it is set up on NixOS yet.
+for Phase 3 in `meltab1-migration.md`. The NixOS implementation is in
+`modules/compat/steam-arm64` and `modules/programs/affinity-arm64.nix`; this
+file keeps the runtime recipe and hardware notes.
 Hardware quirks are in the SP11 flake's `docs/hardware-notes.md`.
 
 ## x86 Linux programs: FEX
@@ -15,13 +17,22 @@ Hardware quirks are in the SP11 flake's `docs/hardware-notes.md`.
 ## Steam
 
 Use Valve's native arm64 client (the Steam Frame build), not the x86 one.
+On NixOS, `modules/compat/steam-arm64` supplies that client and enables
+`nix-ld` for its generic ELF loader; do not patch the client binary, because
+Steam replaces it during self-updates. The first launch initializes
+`~/.local/share/Steam`.
 
 - Public manifest: `client-update.steamstatic.com/steam_client_linuxarm64`.
   `arch/pkgbuilds/steam-arm64/` in tablet-home unpacks the bootstrap from it
   and lists the host libraries. Easy to miss: `gtk2`, `libibus`, `lsof`.
+  The NixOS module provides the GTK/GLib stack too; its ARM64 `steamui.so`
+  still links GTK2, so the tablet has a narrowly scoped warning for nixpkgs'
+  legacy `gtk2` broken mark.
 - In Settings > Compatibility pick **Proton Experimental (ARM64)**. The client
   may default to the x86 Proton, which is far slower because Wine is emulated
-  too. It also needs `SteamLinuxRuntime_4-arm64`.
+  too. It also needs `SteamLinuxRuntime_4-arm64`. Proton ARM64 is an
+  account-restricted Steam tool (app `4427310`); an anonymous DepotDownloader
+  login is not sufficient, so sign in to Steam and install it there.
 - The first run of a game stutters while FEX fills its code cache
   (`steamapps/shadercache/<appid>/fex-emu`).
 - Unity games default to 2880×1920 at 120 Hz. Lowering that in the game helps
@@ -52,7 +63,10 @@ fail with misleading errors (`Win32Exception: Success`, `CreateWindow: Success`)
 ## Affinity
 
 The **x64** version works in Proton's Wine: main window, panels and editor.
-Pen pressure is untested.
+Pen pressure is untested. On NixOS, `affinity` uses the official x64 MSIX and
+its normal update timer, with a runtime adapter for Proton's ARM64 Wine. It
+requires Proton Experimental (ARM64) to be installed first; it deliberately
+does not copy the desktop APL/WineFix/DXVK recipe.
 
 - Needs real .NET 4.8, `vcrun2022`, `corefonts` and `tahoma` from winetricks,
   run with `WINE` and `WINESERVER` pointing at Proton's.
