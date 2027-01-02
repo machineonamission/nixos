@@ -115,16 +115,14 @@
     # Forked off upstream v0.14.0 to fix stale per-slot KV beliefs: lpcache
     # skipped a restore (`restore_skipped ... reason=already_running`) whenever
     # it still believed a slot ran a key, but that belief survived requests that
-    # replaced the slot's conversation without a tracked save (any request below
-    # BIG_THRESHOLD_WORDS, a save skipped by a no-restore rule, a failed save).
-    # The skip then hit a slot holding an unrelated conversation, so llama.cpp
-    # matched no prefix and re-prefilled the whole prompt — a minutes-long cost
-    # we kept eating on conversation switches. Our branch drops the belief at
-    # every request exit when the run left the slot untracked. Rebase onto a
-    # newer upstream tag (or upstream's own fix, if it lands) and drop this
-    # comment then.
+    # replaced the slot's conversation without a tracked save. In particular, a
+    # similar restore candidate followed by a different request key could leave
+    # the old key current when the new save was skipped. The branch now keeps a
+    # belief only for the current request's successful save or exact self-restore,
+    # and never writes meta for a rejected save. Rebase onto a newer upstream tag
+    # (or upstream's own fix, if it lands) and drop this comment then.
     llama-proxy-cache = {
-      url = "github:Machine-Squared/llama-proxy-cache/d11856b04c027e36ee29b1246497207bdeb477ff";
+      url = "github:Machine-Squared/llama-proxy-cache/e15d130bf7dc3624c0183797b6d17a14cd4ed4a4";
       flake = false;
     };
 

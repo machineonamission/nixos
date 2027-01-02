@@ -101,17 +101,17 @@
     "llama-proxy-cache": {
       "flake": false,
       "locked": {
-        "lastModified": 1798507268,
-        "narHash": "sha256-+6d+68wh7p/NUkKvYRDxCEgrMTWhFxqRd6x5PQDybqI=",
+        "lastModified": 1798887073,
+        "narHash": "sha256-N1p3r2cPKfHAg+A3TKqt499YvvOHHa9y6RQ7eSoJP5o=",
         "owner": "Machine-Squared",
         "repo": "llama-proxy-cache",
-        "rev": "d11856b04c027e36ee29b1246497207bdeb477ff",
+        "rev": "e15d130bf7dc3624c0183797b6d17a14cd4ed4a4",
         "type": "github"
       },
       "original": {
         "owner": "Machine-Squared",
         "repo": "llama-proxy-cache",
-        "rev": "d11856b04c027e36ee29b1246497207bdeb477ff",
+        "rev": "e15d130bf7dc3624c0183797b6d17a14cd4ed4a4",
         "type": "github"
       }
     },
