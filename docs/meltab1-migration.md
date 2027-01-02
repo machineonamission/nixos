@@ -148,8 +148,9 @@ efivar is stale — `efibootmgr -b 0004 -B` while in the live system.)
 
 ## Open questions / risks
 
-- `opencode` flake input: does `github:anomalyco/opencode` ship `packages.aarch64-linux`?
-  If not, tablet opencode stays as a separate HM install (as today) — check when wiring Phase 1.5.
+- `opencode` flake input: resolved 2027-01-02 — it ships `packages.aarch64-linux`.
+  MelTab1 now uses that 2.7.0 CLI + desktop build through `package.nix`, including
+  the M² git-identity wrapper.
 - USB4 dock displays: broken on all X1E machines — don't chase.
 - 16 GB RAM: keep `max-jobs` sane for native aarch64 builds; heavy builds (kernel) are
   cross-built on the desktop anyway.

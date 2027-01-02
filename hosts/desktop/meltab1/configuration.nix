@@ -8,8 +8,16 @@
   inputs,
   lib,
   pkgs,
+  opencodePkgs,
   ...
 }:
+let
+  system = pkgs.stdenv.hostPlatform.system;
+  opencodePackages = import ../../../modules/llm/opencode/package.nix {
+    inherit opencodePkgs;
+    inherit (inputs.opencode.inputs.nixpkgs.legacyPackages.${system}) aws-lc;
+  };
+in
 {
   imports = [
     ./hardware-configuration.nix
@@ -133,12 +141,13 @@
     users.melody.imports = [
       ./home.nix
       # the shared generated ~/.config/opencode (desktop / tablet / wsl — same
-      # source, host picked below). The tablet builds nixpkgs' opencode
-      # (m2.opencode.package default): the upstream-flake build in
-      # modules/llm/opencode/package.nix is x86_64-only here (opencodePkgs).
+      # source, host picked below). flake.nix selects opencodePkgs for this
+      # host's architecture; package.nix wraps both OpenCode launchers.
       ../../../modules/llm/opencode/hm-module.nix
       ../../../modules/system/hm-secrets.nix # agenix: ~/.config/opencode/secrets/*
     ];
+    users.melody.m2.opencode.package = opencodePackages.opencode;
+    users.melody.home.packages = lib.mkAfter [ opencodePackages.opencode-desktop ];
   };
 
   home-manager.users.melody.m2.opencode.host = "tablet";

@@ -38,7 +38,6 @@
     fd
     fzf
     just
-    opencode-desktop # nixpkgs build, same version as the CLI (pkgs.opencode)
     ripgrep
     rsync
     unzip

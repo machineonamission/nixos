@@ -10,31 +10,8 @@
   aws-lc ? throw "opencode/package.nix: opencode-desktop needs aws-lc",
 }:
 let
-  # The GitHub App's noreply address, so GitHub credits the bot account.
-  m2Name = "M²";
-  m2Email = "364576921+m-machine-squared[bot]@users.noreply.github.com";
-
-  # Commit identity for every shell OpenCode spawns; Melody's own shells keep hers.
-  # Never set user.name/email per repo instead, that also changes her commits.
-  # Flush-left, because it is interpolated into a heredoc.
-  m2GitEnv = ''
-    export GIT_CONFIG_COUNT=2
-    export GIT_CONFIG_KEY_0=user.name
-    export GIT_CONFIG_VALUE_0='${m2Name}'
-    export GIT_CONFIG_KEY_1=user.email
-    export GIT_CONFIG_VALUE_1='${m2Email}'
-  '';
-
-  # Replaces bin/<name> with a shim that sets the identity and runs the real binary.
-  identityShim = name: ''
-        mv "$out/bin/${name}" "$out/bin/.${name}-raw"
-        cat > "$out/bin/${name}" <<'EOF'
-    #!/bin/sh
-    ${m2GitEnv}exec @OUT@/bin/.${name}-raw "$@"
-    EOF
-        sed -i "s|@OUT@|$out|" "$out/bin/${name}"
-        chmod +x "$out/bin/${name}"
-  '';
+  identity = import ./identity.nix;
+  identityShim = identity.identityShim;
 
   # Upstream's version is "<tag>+<shortrev>" (node_modules.nix appends self.rev).
   version = builtins.head (builtins.match "([^+]*)[+]?.*" opencodePkgs.opencode.version);

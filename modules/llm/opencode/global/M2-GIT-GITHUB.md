@@ -18,7 +18,8 @@ config), never from whose credentials pushed. Pushes authenticate as Melody's
 | Claude | `Claude` | `noreply@anthropic.com`, plus `Co-Authored-By: Claude <noreply@anthropic.com>` trailer (Claude Code's default — never rebrand it as M²) |
 
 - **Never set `user.name`/`user.email` anywhere** — not global, not per-repo.
-  The wrapped `opencode` binary (`modules/llm/opencode/package.nix`) exports
+  The wrapped `opencode` binary (`modules/llm/opencode/identity.nix`, used by
+  `package.nix` for every in-flake host, including MelTab1) exports
   `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_*`/`GIT_CONFIG_VALUE_*` with M²'s identity
   into every shell it spawns, which outranks all config files. Melody's own
   shells never have it, so they stay hers. Setting it per-repo used to be the
@@ -86,9 +87,11 @@ the gated step.
   helper for github.com, systemwide.
 - `modules/programs/gh.nix`: `gh` in `environment.systemPackages`. No Nix
   management of `~/.config/gh` on purpose (see Auth above).
-- `modules/llm/opencode/package.nix` `postFixup`: wraps the `opencode` binary
-  to export M²'s git identity (`GIT_CONFIG_*`) into every shell OpenCode
-  spawns. This is the whole agent-identity mechanism.
+- `modules/llm/opencode/identity.nix`: shared `postFixup` shim that wraps the
+  `opencode` binary to export M²'s git identity (`GIT_CONFIG_*`) into every shell
+  OpenCode spawns. `package.nix` uses it for every in-flake host's upstream-flake
+  build; MelTab1 uses the aarch64 CLI and desktop launchers, including the
+  desktop-spawned server. This is the whole agent-identity mechanism.
 - No `programs.git`/`programs.gh` in home-manager (desktop `home/melody.nix`
   and `hosts/mellaptop5/home.nix`), none by design.
 
@@ -106,7 +109,7 @@ the gated step.
 - GitHub's web UI may show M²'s commits with Melody's avatar (Gmail alias is
   verified on her account) — git blame and the author email remain the truth.
 
-## Status (2026-12-11)
+## Status (2027-01-02)
 
 - New scheme live after rebuild: gh-auth-everywhere + env identity in OpenCode.
   The app path (`m2gh` etc.) is deleted from the flake; the
@@ -114,5 +117,7 @@ the gated step.
   bot email remains the M² author address — only the token-minting machinery
   is gone. Its private key was kept under `secrets/` in git history
   (agenix-managed) in case a future path needs it.
-- MelTab1 runs this flake too now, but its OpenCode shells still print `Melody`
-  (seen 2026-12-31): set the identity per command there, as described above.
+- MelTab1 now uses the flake input's aarch64 2.7.0 CLI and desktop builds,
+  wrapped by `package.nix`/`identity.nix`, so both standalone sessions and the
+  desktop-spawned service inherit M²'s identity. Rebuild/switch to activate the
+  package change on the running tablet.

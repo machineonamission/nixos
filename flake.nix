@@ -152,8 +152,8 @@
       };
 
       # Upstream's opencode flake, shared by every host that builds opencode
-      # itself (desktop + WSL laptop). modules/llm/opencode/package.nix wraps it.
-      opencodePkgs = inputs.opencode.packages.${system};
+      # itself. modules/llm/opencode/package.nix wraps it; mkSystem selects the
+      # package set matching each host's architecture.
 
       # One host = one directory under ./hosts + one line here. sharedModules
       # every host wants (agenix) is wired here so a new host cannot forget it.
@@ -164,6 +164,9 @@
           system ? "x86_64-linux",
           modules,
         }:
+        let
+          opencodePkgs = inputs.opencode.packages.${system};
+        in
         nixpkgs-unstable.lib.nixosSystem {
           inherit system;
           # `self` is deliberately NOT in specialArgs: a module forcing self
