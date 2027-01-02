@@ -28,11 +28,12 @@ Steam replaces it during self-updates. The first launch initializes
   The NixOS module provides the GTK/GLib stack too; its ARM64 `steamui.so`
   still links GTK2, so the tablet has a narrowly scoped warning for nixpkgs'
   legacy `gtk2` broken mark. The module also supplies `/bin/bash` for Steam's
-  helper scripts, `lspci`, and SDL2 compatibility for its driver queries.
+  helper scripts, `lspci`, SDL2 compatibility for its driver queries, and
+  NetworkManager's `libnm` for `steamclient.so`.
 - In Settings > Compatibility pick **Proton Experimental (ARM64)**. The client
   may default to the x86 Proton, which is far slower because Wine is emulated
-  too. It also needs `SteamLinuxRuntime_4-arm64`. Proton ARM64 is an
-  account-restricted Steam tool (app `4427310`); an anonymous DepotDownloader
+  too. It also needs `SteamLinuxRuntime_4-arm64` (app `4185400`). Proton ARM64
+  is an account-restricted Steam tool (app `4427310`); an anonymous DepotDownloader
   login is not sufficient, so sign in to Steam and install it there.
 - The first run of a game stutters while FEX fills its code cache
   (`steamapps/shadercache/<appid>/fex-emu`).
